@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const http=require('node:http');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../docs');
-const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp',mp4:'video/mp4'};
+const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp',mp4:'video/mp4',mp3:'audio/mpeg'};
 function server(){
   return http.createServer((req,res)=>{
     const end=(status,headers={})=>{res.writeHead(status,headers);res.end()};

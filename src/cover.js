@@ -1,15 +1,251 @@
 'use strict';
-const button = document.querySelector('#motion');
-const scene = document.querySelector('.velika');
+const find = s => document.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let paused = false;
-function update() {
-  button.hidden = reduced.matches;
-  scene.src = paused ? './velika.svg#still' : './velika.svg';
-  button.title = paused ? 'Play animation' : 'Pause animation';
-  button.setAttribute('aria-label', button.title);
-  button.querySelector('path').setAttribute('d', paused ? 'M5 3v14l11-7z' : 'M5 3h3v14H5zM12 3h3v14h-3z');
+const motion = find('#motion'), portrait = find('.velika'), cover = find('main'), film = find('#film');
+const skip = find('#skip'), pause = find('#pause'), volume = find('#volume'), sound = find('#sound');
+const language = find('#language'), statusLine = find('#status');
+const dialogue = makeDialogue(find('#subs'),language);
+const words = {
+  en: ['Oh…','You found my book.','How terribly curious of you…','Hunter.'],
+  es: ['Oh…','Has encontrado mi libro.','Qué curioso eres…','Cazador.'],
+  ja: ['あら……','私の本、見つけたのね。','ずいぶん好奇心旺盛なのね……','ハンターさん。']
+};
+const chuckle={
+  en: ['Oh…','You found my book?','Heh…','A curious one, aren’t you…','Hunter?'],
+  es: ['Oh…','¿Has encontrado mi libro?','Je, je…','Qué curioso eres…','Cazador.'],
+  ja: ['あら……','私の本、見つけちゃったの？','ふふっ……','物好きね、','ハンターさん。']
+};
+const tracks={
+  en: {file:'threshold.mp3',approach:'Approach her',direct:'Skip introduction',skip:'Skip',off:'Subs off',
+    script:words,starts:[2020,3250,6210,9950],ends:[3070,5460,9740,11420]},
+  es: {file:'threshold-es.mp3',approach:'Acércate',direct:'Ir al libro',skip:'Saltar',off:'Sin subs',
+    script:words,starts:[2020,3580,6680,9800],ends:[3040,5800,9210,11390]},
+  ja: {file:'threshold-ja.mp3',approach:'近づく',direct:'本を開く',skip:'スキップ',off:'字幕オフ',
+    script:chuckle,starts:[2020,3240,6670,8260,9840],ends:[3020,6200,7860,9740,11390]}
+};
+const voices=find('.voices');
+let spoken='en';
+try{
+  const saved=localStorage.getItem('grimoire.voice');
+  if(Object.hasOwn(tracks,saved))spoken=saved;
+}catch{}
+function selectVoice(id){
+  spoken=id;
+  const track=tracks[id];
+  find('.open').textContent=track.approach;
+  find('.direct').textContent=track.direct;
+  find('.open').lang=find('.direct').lang=skip.lang=id;
+  skip.firstChild.textContent=track.skip+' ';
+  language.options[0].textContent=track.off;
+  language.options[0].lang=id;
+  language.lang=id;
+  for(const button of voices.querySelectorAll('button')){
+    button.setAttribute('aria-pressed',String(button.dataset.voice===spoken));
+  }
 }
-button.onclick = () => { paused = !paused; update(); };
-reduced.addEventListener('change', update);
-button.hidden = reduced.matches;
+selectVoice(spoken);
+for(const button of voices.querySelectorAll('button'))button.onclick=()=>{
+  selectVoice(button.dataset.voice);
+  try{localStorage.setItem('grimoire.voice',spoken)}catch{}
+};
+voices.hidden=reduced.matches;
+function subtitleCues(id){
+  // The chosen performance determines the clock even for translated text.
+  const {starts,ends,script}=tracks[id];
+  return Object.fromEntries(Object.entries(script).map(([lang,lines])=>[lang,lines.map((text,i)=>({
+    text,startMs:starts[i],endMs:ends[i]
+  }))]));
+}
+let cues;
+let still=false,active=false,ready=false,paused=false,muted=false,finished=false;
+let context,gain,buffer,source,started=0,position=0,scene,initial,raf,idleTimer;
+const standing=readingRig(portrait.parentElement).then(holder=>{
+  const figure=holder.shadowRoot.querySelector('svg');
+  figure.pauseAnimations();
+  // Only the quiet reading exposures belong to the threshold. Let her
+  // finish the gesture when the visitor actually approaches.
+  const start=performance.now();
+  function breathe(ms){
+    if(finished||active&&film.contains(holder))return;
+    if(!still&&!reduced.matches){
+      figure.setCurrentTime((10.4+1.08*Math.sin((ms-start)*.00114))%10.4);
+    }
+    requestAnimationFrame(breathe);
+  }
+  breathe(start);
+  portrait.style.visibility='hidden';
+  return holder;
+}).catch(()=>null);
+const clock=()=>context ? context.currentTime : performance.now()/1000;
+const now=()=>paused ? position : Math.min(15.89,clock()-started);
+const label=(el,text)=>{el.title=text; el.setAttribute('aria-label',text)};
+function preferences(){
+  voices.hidden=reduced.matches;
+  document.body.classList.toggle('frozen',still);
+  motion.hidden=reduced.matches;
+  if(!find('.plate #reading'))portrait.src=still?'./velika.svg#still':'./velika.svg';
+  label(motion,still?'Play animation':'Pause animation');
+  motion.querySelector('path').setAttribute('d',still?'M5 3v14l11-7z':'M5 3h3v14H5zM12 3h3v14h-3z');
+  if(reduced.matches && active) enter();
+}
+motion.onclick=()=>{still=!still;preferences()};
+reduced.addEventListener('change',preferences);
+motion.hidden=reduced.matches;
+try{
+  if(localStorage.getItem('grimoire.visited')){
+    find('.direct').hidden=false;
+  }
+}catch{}
+function activity(){
+  film.classList.remove('quiet');
+  clearTimeout(idleTimer);
+  if(!paused)idleTimer=setTimeout(()=>film.classList.add('quiet'),2200);
+}
+function setVolume(){
+  sound.toggleAttribute('data-muted',muted||volume.value==='0');
+  label(sound,muted||volume.value==='0'?'Unmute':'Mute');
+  if(!gain)return;
+  const level=muted?0:Number(volume.value)/100;
+  gain.gain.cancelScheduledValues(context.currentTime);
+  if(!source || paused)gain.gain.value=level;
+  else gain.gain.setTargetAtTime(level,context.currentTime,.015);
+}
+sound.onclick=()=>{
+  if(volume.value==='0'){volume.value='30';muted=false}
+  else muted=!muted;
+  setVolume();
+};
+volume.oninput=()=>{muted=false;setVolume()};
+async function soundtrack(){
+  try{
+    context=new AudioContext();
+    const unlocked=context.resume();
+    gain=context.createGain();
+    gain.gain.value=.3;
+    gain.connect(context.destination);
+    const bytes=await fetch('./'+tracks[spoken].file).then(r=>r.arrayBuffer());
+    buffer=await context.decodeAudioData(bytes);
+    await unlocked;
+    if(context.state!=='running')throw Error('Playback unavailable');
+    setVolume();
+  }catch{
+    if(context)context.close().catch(()=>{});
+    context=null;buffer=null;
+    sound.hidden=volume.hidden=true;
+    if(language.value==='off')language.value=spoken;
+  }
+}
+function play(){
+  if(context){
+    context.resume().catch(()=>{});
+    source=context.createBufferSource();
+    source.buffer=buffer;
+    source.connect(gain);
+    source.start(0,position);
+  }
+  started=clock()-position;
+  paused=false;
+  label(pause,'Pause');
+  pause.removeAttribute('data-paused');
+  activity();
+  frame();
+}
+function halt(){
+  position=now();
+  paused=true;
+  if(source){source.stop();source=null}
+  cancelAnimationFrame(raf);
+  label(pause,'Play');
+  pause.setAttribute('data-paused','');
+  activity();
+}
+function toggle(){if(ready && active)paused?play():halt()}
+pause.onclick=toggle;
+film.addEventListener('pointermove',activity);
+film.addEventListener('pointerdown',activity);
+language.onchange=()=>{language.lang=language.value==='off'?spoken:language.value;if(ready)dialogue(cues,now()*1000)};
+document.addEventListener('visibilitychange',()=>{
+  if(active&&ready&&document.hidden&&!paused)halt();
+});
+document.addEventListener('keydown',e=>{
+  if(!active){
+    if(!finished&&!reduced.matches&&e.code==='Space'&&e.target===document.body){e.preventDefault();motion.click()}
+    return;
+  }
+  if(e.key==='Escape'){e.preventDefault();enter()}
+  if(e.target.closest('input,button,select,a'))return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  if(e.key.toLowerCase()==='m')sound.click();
+});
+let reader,loaded=false;
+function prepareBook(){
+  if(reader)return;
+  reader=document.createElement('iframe');
+  reader.id='reader';reader.title='Velika’s Grimoire';
+  reader.inert=true;reader.style.opacity='0';
+  reader.onload=async()=>{
+    try{
+      const doc=reader.contentDocument;
+      if(!doc.querySelector('#collection-data'))return;
+      await Promise.all([doc.fonts.ready,...Array.from(doc.querySelectorAll('.tile img'),im=>im.decode())]);
+      loaded=true;
+      reader.style.opacity='1';
+    }catch{loaded=false}
+  };
+  reader.src=skip.href;
+  document.body.append(reader);
+}
+function enter(){
+  if(finished)return;
+  active=false;finished=true;
+  try{localStorage.setItem('grimoire.visited','1')}catch{}
+  cancelAnimationFrame(raf);
+  clearTimeout(idleTimer);
+  if(context)context.close().catch(()=>{});
+  if(!loaded){location.replace(skip.href);return}
+  // Keep the already painted first spread under the last turning leaf.
+  film.remove();cover.remove();
+  reader.inert=false;
+  reader.focus();
+  history.replaceState(null,'',skip.href);
+}
+skip.onclick=e=>{e.preventDefault();enter()};
+function frame(){
+  if(!active||paused)return;
+  const t=now();
+  if(t>7)prepareBook();
+  scene.draw(t,initial);
+  dialogue(cues,1000*t);
+  if(loaded && t>15.04)film.style.opacity=String(1-ease(15.04,15.82,t));
+  if(t>=15.86){enter();return}
+  raf=requestAnimationFrame(frame);
+}
+window.addEventListener('resize',()=>{if(ready&&active)scene.draw(now(),initial)});
+window.addEventListener('pageshow',e=>{if(e.persisted && finished)location.reload()});
+async function openBook(e){
+  if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||reduced.matches)return;
+  e.preventDefault();
+  if(active||finished)return;
+  active=true;
+  cues=subtitleCues(spoken);
+  const audio=soundtrack();
+  film.hidden=false;
+  cover.inert=true;
+  pause.disabled=true;
+  if(!e.detail)skip.focus({preventScroll:true});
+  const delay=setTimeout(()=>{if(!ready)statusLine.textContent=({en:'Opening the grimoire…',es:'Abriendo el grimorio…',ja:'読み込み中……'})[spoken]},480);
+  const limit=setTimeout(()=>{if(!ready)enter()},14000);
+  try{
+    [scene]=await Promise.all([createScene(film,standing,spoken),audio]);
+    if(finished)return;
+    initial=portrait.getBoundingClientRect();
+    portrait.style.visibility='hidden';
+    statusLine.textContent='';
+    pause.disabled=false;ready=true;
+    play();
+    document.body.classList.add('playing');
+    if(document.hidden)halt();
+  }catch(error){console.error(error);enter()}
+  finally{clearTimeout(delay);clearTimeout(limit)}
+}
+for(const link of document.querySelectorAll('.plate a, .open')) link.addEventListener('click',openBook);

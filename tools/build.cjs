@@ -80,9 +80,9 @@ let html=small.head.replace(/<style>([\s\S]*?)<\/style>/,(_,css)=>{
 });
 const policy=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">`;
 html=replace(html,/<meta http-equiv="Content-Security-Policy"[^>]+>/,policy);
-html=replace(html,'<title>Velika · Artbook</title>','<meta name="robots" content="noindex"><title>Velika’s Grimoire · Artbook</title>');
+html=replace(html,'<title>Velika · Artbook</title>','<meta name="robots" content="noindex, nofollow, noimageindex"><title>Velika’s Grimoire · Artbook</title>');
 html=replace(html,'href="data:,"','href="../crest.svg"');
-html=replace(html,'href="#art" class="signature" aria-label="Velika, first page"','href="../" class="signature" aria-label="Back to the cover"');
+html=replace(html,'href="#art" class="signature" aria-label="Velika, first page"','href="../" target="_top" class="signature" aria-label="Back to the cover"');
 let js=small.tail.slice(small.tail.indexOf('<script>')+8,small.tail.lastIndexOf('</script>')).trim();
 const start=js.indexOf('const loaded=new Map()');
 const end=js.indexOf('for(const a of Object.values(assets))',start);
@@ -90,13 +90,32 @@ assert(start>=0&&end>start,'Reader media loader changed.');
 js=js.slice(0,start)+'const paths='+JSON.stringify(urls)+', originals='+JSON.stringify(originals)+';\nfunction url(id){return "../media/"+paths[id]}\n'+js.slice(end);
 js=replace(js,'img.src=url(file);','img.src="../media/"+originals[file];');
 js=replace(js,'preload="auto"','preload="metadata"');
+js=replace(js,'function render(){','function render(address=location.hash){');
+js=replace(js,"const [route,gid,n]=location.hash.slice(1)","const [route,gid,n]=address.slice(1)");
+const turnScript=fs.readFileSync(path.join(root,'src/turn.js'),'utf8');
+const turnStyle=fs.readFileSync(path.join(root,'src/turn.css'),'utf8');
+js=js.trimEnd()+'\n\n'+turnScript.trimEnd();
+put('book/turn.css',turnStyle);
+html=replace(html,'</head>','<link rel="stylesheet" href="turn.css?v='+hash(turnStyle).slice(0,10)+'"></head>');
 put('book/reader.js',js+'\n');
 put('book/index.html',html+'<script src="reader.js?v='+hash(js).slice(0,10)+'"></script></body></html>\n');
-for(const name of ['index.html','cover.css','cover.js','corners.svg','sky.svg','grain.svg']){
-  put(name,fs.readFileSync(path.join(root,'src',name)));
+for(const name of ['index.html','cover.css','cover.js','corners.svg','sky.svg','grain.svg','scene.js','leaves.js','film.css','dialogue.css','dialogue.js','threshold.mp3','threshold-es.mp3','threshold-ja.mp3','offering.webp','noto-jp.woff2','OFL.txt']){
+  let data=fs.readFileSync(path.join(root,'src',name));
+  if(name==='scene.js'){
+    const entries=collection.list.flatMap(g=>g.pieces);
+    const get=title=>{const e=entries.find(p=>p.title===title);assert(e,title);return e.file};
+    const sceneAssets=[originals[get('Last page')],...['Front','Reading','Pointing','Interrupted','Listening','Walking','Reassurance'].map(t=>urls[get(t)])];
+    data=replace(data.toString(),"'@SCENE_ASSETS@'",JSON.stringify(sceneAssets.map(name=>'./media/'+name)));
+  }
+  put(name,data);
 }
+// Invalidate scripts and styles together when the opening changes.
+const entry=files.get('index.html').toString().replace(/\.\/([\w-]+\.(?:css|js))"/g,
+  (_,file)=>'./'+file+'?v='+hash(files.get(file)).slice(0,10)+'"');
+files.set('index.html',Buffer.from(entry));
 put('.nojekyll','');
 for(const [file,data] of files) {
+  if(file.endsWith('.html'))assert(data.toString().includes('<meta name="robots" content="noindex, nofollow, noimageindex">'),'Missing search exclusion on '+file);
   assert(data.length<95*1024*1024,file+' is too large');
   if(/\.(html|css|js|svg)$/.test(file))
     assert(!/file:\/\/|[A-Z]:[\\\/]Users|Watch\.html|\breview\b|\bbible\b|sourceMappingURL|@BUILD@|\.ps1\b/i.test(data.toString()),'Private reference in '+file);
@@ -113,4 +132,3 @@ for(const [file,data] of files) {
   if(!fs.existsSync(to)||!fs.readFileSync(to).equals(data))fs.writeFileSync(to,data);
 }
 console.log(art.length+' entries, '+files.size+' files, '+(total/1048576).toFixed(2)+' MiB.');
-

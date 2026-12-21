@@ -29,9 +29,9 @@ async function run(){
       assert(actor.y>0&&actor.y+actor.height<height);
       assert(actor.y+actor.height<box.y||actor.x>box.x+box.width,'The cover overlaps the figure');
     }
-    await page.click('#motion');
-    assert((await page.locator('.velika').getAttribute('src')).endsWith('#still'));
-    await page.click('#motion');
+    await page.focus('#motion');await page.keyboard.press('Enter');
+    assert(await page.locator('body.frozen').count());
+    await page.focus('#motion');await page.keyboard.press('Enter');
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.waitForSelector('#motion',{state:'hidden'});
     await page.click('.open');
@@ -101,4 +101,3 @@ async function run(){
   }
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>app.close());
-

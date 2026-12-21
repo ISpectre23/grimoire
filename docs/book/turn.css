@@ -1,0 +1,25 @@
+/* Let vertical scrolling, pinch zoom and the enlarged viewer keep their gestures. */
+.leaf #pages:has(#space:is(.art,.details,.cels)),.leaf footer,.leaf>.binding{touch-action:pan-y pinch-zoom}
+.leaf #space:not(.motion){user-select:none;-webkit-user-select:none}
+.leaf #space img{-webkit-user-drag:none}
+.folding,.folding *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important;overflow-anchor:none}
+.folding .leaf .reveal{opacity:0}
+.folding .leaf .art img{transform:none}
+.fold-clip,.fold-clip *{pointer-events:none}
+.fold-clip{position:absolute;overflow:hidden;isolation:isolate;z-index:15;border-radius:5px}
+.fold-clip .leaf,.verso,.falloff,.ridge{width:100%;height:100%;position:absolute;inset:0}
+.fold-clip .leaf{margin:0;min-height:0}
+.fold-clip .leaf .art img{transition:none;transform:none}
+.verso{
+  transform-origin:0 0;
+  background:var(--weave),radial-gradient(ellipse at 60% 41%,#fff5df,#ecdbba 92%);
+  background-color:var(--dye,#fff);background-blend-mode:var(--fiber,multiply),multiply;
+  box-shadow:inset 0 0 0 2px #986e4699,inset 0 0 0 6px #67422d15,inset 0 0 28px #66371733;
+  backface-visibility:visible;
+}
+.verso:after{content:"";position:absolute;inset:2.1%;border:1px solid #aa774649;outline:1px solid #9a6a393a;outline-offset:3px;background:center/15% auto no-repeat url("../crest.svg");opacity:.22}
+.verso:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#85512440,transparent 4%,transparent 96%,#85512430)}
+.dark .verso:after{opacity:.13}
+.fold-stack{position:absolute;inset:0;filter:drop-shadow(0 8px 12px #26130842)}
+.ridge{z-index:2}
+@media (prefers-reduced-motion:reduce){.fold-clip{display:none}}

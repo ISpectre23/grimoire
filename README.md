@@ -1,6 +1,6 @@
 # Velika’s Grimoire
 
-[Open the cover](https://ispectre23.github.io/grimoire/) · [Go straight to the artbook](https://ispectre23.github.io/grimoire/book/)
+The cover and every reader page must keep the robots directive that excludes them from search results. Keep public links out of the repository description and this file. Anyone with the address can access the public site.
 
 The illustrated reader runs from static files. Bookmarks and the paper colour stay in the visitor’s browser. Drawings load by spread. Opening a plate requests the full resolution image. The film loads in the motion chapter.
 
@@ -13,6 +13,18 @@ node tools/server.cjs
 ```
 
 Open [the local cover](http://127.0.0.1:4173/grimoire/). The server uses the same path prefix as GitHub Pages.
+
+## Play the introduction
+
+Choose the voice in English, Spanish or Japanese, then select Velika or Approach her. A scoutfly leads the way from her book to her face. All three 15.9 second soundtracks have their own lip movements and subtitle timing. Only the chosen soundtrack loads. Subtitles start off and can be set independently during playback. The initial volume is 30%. Escape skips the film. Reduced motion opens the reader directly.
+
+The Japanese lettering uses a local subset of Noto Serif JP. Its SIL Open Font License is included in `OFL.txt`. Extend the subset if new dialogue needs additional characters.
+
+The crest returns to the cover for a replay. Returning visitors can skip the introduction from the cover. The voice preference and visit flag stay in the browser.
+
+Drag horizontally across a drawing or its margins to turn a page. A short pull springs back, a committed drag advances, and a flick can finish a short turn. The same gesture in reverse goes back. A tap opens the drawing. Vertical scrolling, pinch zoom and the video player retain their normal gestures.
+
+The audio clock drives the gestures, camera and dialogue. Keep `src/threshold.mp3`, `src/threshold-es.mp3` and `src/threshold-ja.mp3` aligned with the cues in `src/cover.js` and `src/scene.js`. The offer pose is `src/offering.webp`. The reader loads behind the last leaf and remains usable on its own.
 
 ## Rebuild the public edition
 
@@ -30,12 +42,14 @@ The test script uses Playwright Core (tested with 1.62.1) and a Chromium executa
 
 ```sh
 node tools/verify.cjs "<path to Chromium>"
+node tools/opening.cjs "<path to Chromium>"
+node tools/pages.cjs "<path to Chromium>"
 ```
 
 Check the cover, artwork at full size, animation, bookmarks and mobile layouts before pushing. GitHub Pages publishes `/docs` from `main`. Check the deployment by running the same test with the public URL as a second argument.
 
 ```sh
-node tools/verify.cjs "<path to Chromium>" https://ispectre23.github.io/grimoire/
+node tools/verify.cjs "<path to Chromium>" "<published site URL with trailing slash>"
 ```
 
-To restore a previous release, revert its publication commit, test locally and push the revert to `main`. Keep links to the cover stable, including when adding an introduction. Readers can always use `/grimoire/book/` to bypass it.
+To restore a previous release, revert its publication commit, test locally and push the revert to `main`. Keep links to the cover stable, including when revising the introduction. Readers can always use `/grimoire/book/` to bypass it.
