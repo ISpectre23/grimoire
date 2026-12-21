@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 82" aria-hidden="true">
+<defs>
+<linearGradient id="g" x2="0.18" y2="1"><stop stop-color="#aa6920"/><stop offset=".29" stop-color="#f8d895"/><stop offset=".56" stop-color="#b6813f"/><stop offset=".8" stop-color="#ffe2a1"/><stop offset="1" stop-color="#72462c"/></linearGradient>
+<radialGradient id="emerald" cx=".35" cy=".27" r=".75"><stop stop-color="#9ad7b4"/><stop offset=".38" stop-color="#21876d"/><stop offset="1" stop-color="#00392c"/></radialGradient>
+<g id="wing">
+ <path fill="#392129" stroke="#573421" d="M50 24Q31 6 3 25q12 2 12 20 9-10 16 3 10-4 19 29Z"/>
+ <path stroke="#744520" stroke-width="1.15" fill="url(#g)" d="M50 23Q29 5 2 25q15 3 13 22 7-12 16 3 10-5 19 28V67q-9-24-17-21-5-19 0-25 8-2 17 10ZM10 24q9-5 19-4-5 6-1 20-6-6-11 0-1-12-7-16Z" fill-rule="evenodd"/>
+ <path fill="#a7753f" d="M8 33q5 5 4 14l-2-5ZM26 47q7 8 10 14-7-4-10-14Z"/>
+ <path fill="none" stroke="#986529" d="M32 13Q40 14 43 7T49 9M24 13l3-3 2 3-3 1Z"/>
+ <path fill="#efc271" d="M49 32 36 23l10 19-7-8q7 15 10 30Z"/>
+</g></defs>
+<use href="#wing"/><use href="#wing" transform="translate(100) scale(-1 1)"/>
+<path fill="url(#g)" stroke="#634127" stroke-width="1.6" d="M50 1q-2 18-13 18 2 21 13 35 12-15 13-35Q53 19 50 1Z"/>
+<path fill="url(#emerald)" stroke="#422b1f" stroke-width="2" d="m50 14 9 12-9 17-9-17Z"/><path fill="#d0eed8" d="m50 17-2 9-4-1Z"/>
+</svg>

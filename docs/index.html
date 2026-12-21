@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#180f19">
+  <meta name="robots" content="noindex">
+  <title>Velika’s Grimoire</title>
+  <meta name="description" content="An illustrated collection of Velika’s portraits, details and studies in motion.">
+  <link rel="icon" type="image/svg+xml" href="./crest.svg">
+  <link rel="preload" href="./media/plate.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./cover.css">
+  <script defer src="./cover.js"></script>
+</head>
+<body>
+  <main>
+    <div class="binding" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="spread">
+      <section>
+        <div class="seal" aria-hidden="true"><img src="./crest.svg" alt="" width="100" height="82"></div>
+        <h1><em>Velika’s</em> Grimoire</h1>
+        <div class="rule" aria-hidden="true"><b></b></div>
+        <p>Some books are better left unopened.</p>
+      </section>
+      <div class="plate">
+        <div class="sky"></div>
+        <a href="./book/" tabindex="-1" aria-hidden="true"><img class="velika" fetchpriority="high" src="./velika.svg" width="320" height="720" alt=""></a>
+      </div>
+      <div class="action">
+        <a class="open" href="./book/">
+          <svg aria-hidden="true" viewBox="0 0 32 26" width="29" height="24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><path d="M16 6Q10 1 4 3v17q6-2 12 3 6-5 12-3V3q-6-2-12 3v17M4 6 1 5v18q7-2 15 1 7-3 15-1V5l-3 1"/><path d="m22 7 .9 2.8L25 11l-2.1 1L22 15l-.9-3-2.1-1 2.1-1.2Z" fill="currentColor" stroke="none"/></svg>
+          Open the book
+        </a>
+      </div>
+    </div>
+    <button hidden id="motion" aria-label="Pause animation" title="Pause animation">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" width="17" height="17"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg>
+    </button>
+  </main>
+</body>
+</html>

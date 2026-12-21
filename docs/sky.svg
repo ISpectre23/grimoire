@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 760" fill="none" stroke="#ce9651">
+<defs>
+ <path id="star" d="M0-12Q1-1 8 0 1 1 0 12-1 1-8 0-1-1 0-12Z" fill="#f5d399" stroke-width=".6"/>
+ <g id="wing">
+  <path d="M270 25Q235 65 193 80Q86 116 86 249v307q0 70 56 96l128 64"/>
+  <path d="M270 34Q240 70 196 85Q93 120 93 249v307q0 66 52 91l125 63" opacity=".65" stroke-width=".6"/>
+  <path d="M86 383C37 358 10 313 26 254Q50 194 125 202M86 390Q18 447 62 511L86 536M86 600q-23-23-19-61" opacity=".68"/>
+  <path d="M86 217v-50l31-35M86 540l-10 32 17 42-7-74ZM86 390l-14-26 14-50 13 50Z"/>
+  <path d="m86 370 4-11-4-19-4 19Z" fill="#facf87"/>
+  <circle cx="48" cy="222" r="6"/><circle cx="48" cy="222" r="2" fill="#f6ce86"/>
+  <path d="M49 138 65 92l57 13 14-39 42-3" stroke-width=".5"/>
+  <circle cx="122" cy="105" r="2"/><circle cx="136" cy="66" r="2"/>
+  <use href="#star" x="65" y="92"/><use href="#star" x="51" y="434"/><use href="#star" x="110" y="625"/>
+ </g>
+</defs>
+<g opacity=".62"><use href="#wing"/><use href="#wing" transform="translate(540 0) scale(-1 1)"/>
+ <circle cx="270" cy="297" r="214" stroke-dasharray="1 9" stroke-width="2"/>
+ <circle cx="270" cy="297" r="206" stroke-width=".5"/>
+ <circle cx="270" cy="297" r="159"/>
+ <path d="M270 0v109m-40-62 40-35 40 35m-75 646 35 42 35-42"/>
+</g>
+<use href="#star" x="270" y="25"/><use href="#star" x="270" y="716"/><use href="#star" x="404" y="261"/><use href="#star" x="142" y="186"/>
+<path d="M400 135a24 24 0 1 0 20 37 26 26 0 0 1-20-37Z" stroke="#f1c782" fill="#eaba72"/>
+<path d="M419 140v18m-9-9h18m-282 349v14m-7-7h14"/>
+<path stroke="#ffdda6" stroke-width="2.2" stroke-linecap="round" d="M61 275h0m-27 21h0m141 184h0m-41 77h0m-66-25h0m359-127h0m-12-36h0m-8 110h0m-37-15h0m50 122h0m-53 53h0m-217 22h0m-5-482h0m7-24h0m218-50h0m73 127h0m-28 75h0"/>
+</svg>
