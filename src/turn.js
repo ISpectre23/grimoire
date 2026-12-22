@@ -37,7 +37,7 @@
     const s=hint;
     const dt=bound((ms-s.last)/1000,.003,.04);
     s.last=ms;
-    const k=1-Math.exp(-dt*17);
+    const k=1-Math.exp(-dt*(s.goal?13:18));
     s.p+=(s.goal-s.p)*k;
     s.bend+=(s.corner-s.bend)*k;
     paint(s);
@@ -54,34 +54,49 @@
     hint.goal=goal;
     hint.corner=corner??hint.bend;
   }
-  const control='a,select,label,input,video,button:not(.tile)';
-  leaf.addEventListener('pointermove',e=>{
-    if(drag||e.buttons||e.pointerType!=='mouse'||reduced.matches||tab==='motion'||index.open||viewer.open)return;
+  // A press on a link is still a click until it travels far enough to turn.
+  // Include the sheet's margins and the full bookmark and pagination labels.
+  function grip(e){
+    if(tab==='motion'||index.open||viewer.open||e.target.closest('input,textarea,select,video,.edition,#soundscape,dialog'))return;
     const r=leaf.getBoundingClientRect();
-    const x=e.clientX-r.left,y=e.clientY-r.top;
+    const x=bound(e.clientX-r.left,0,r.width),y=bound(e.clientY-r.top,0,r.height);
     const dir=x<r.width/2?-1:1;
     const edge=Math.min(x,r.width-x),end=Math.min(y,r.height-y);
-    const corner=bound(1-end/125,0,1);
-    const reach=bound(r.width*.036,24,52)+corner*35;
-    const rim=bound(1-end/17,0,1);
-    if((edge>reach&&!rim)||e.target.closest(control+',#soundscape')){lift(0);return}
+    const corner=bound(1-end/176,0,1);
+    const reach=bound(r.width*.055,38,86)+corner*68;
+    const rim=bound(1-end/24,0,1);
+    const tabGrip=!!e.target.closest('#ribbon,#contents,#turn button,.foot-start a');
+    const near=tabGrip||edge<reach||rim>0;
+    if(!near&&(!leaf.contains(e.target)||e.target.closest('a,label,button:not(.tile)')))return;
+    return {r,y,dir,edge,corner,reach,rim,near,tabGrip};
+  }
+  document.addEventListener('pointermove',e=>{
+    if(drag||e.buttons||e.pointerType!=='mouse'||reduced.matches)return;
+    const zone=grip(e);
+    if(!zone?.near){lift(0);return}
+    const {r,y,dir,edge,corner,reach,rim,tabGrip}=zone;
     if(hint?.dir!==dir)clearHint();
-    const bend=(y<r.height/2?-1:1)*.66*corner*corner;
+    const bend=(y<r.height/2?-1:1)*.70*(tabGrip?1:corner*(2-corner));
     if(!hint){
       // A hint only paints the back of the sheet. No page is rendered,
       // cloned or entered into history until the drag exceeds its threshold.
       const host=box('fold-clip hint',document.body);
       host.inert=true;host.setAttribute('aria-hidden','true');
       Object.assign(host.style,{width:r.width+'px',height:r.height+'px',left:r.left+scrollX+'px',top:r.top+scrollY+'px'});
-      const shadow=box('falloff',host),back=box('verso',host);
-      hint={dir,host,width:r.width,height:r.height,grip:y,shadow,back,ridge:box('ridge',back),p:0,angle:0,bend};
+      const paper=box('underleaf',host),shadow=box('falloff',host),back=box('verso',host);
+      hint={dir,host,paper,width:r.width,height:r.height,grip:y,shadow,back,ridge:box('ridge',back),p:0,angle:0,bend};
       leaf.classList.add('lifted');
     }
     hint.grip=y;
-    const depth=Math.max(0,1-edge/reach,rim*.68)**.72;
-    lift(depth*(9+25*corner)/r.width,bend);
+    // Uncover more of the verso on approach. Over a link, leave the type
+    // exposed and keep the open corner outside the pointer hotspot.
+    const depth=Math.max(0,1-edge/reach,rim*.73)**.63;
+    const extent=bound(r.width*.075,70,114);
+    const turn=depth*(22+(extent-22)*corner);
+    const peek=tabGrip?bound(r.width*.023,19,32):turn;
+    lift(peek/r.width,bend);
   });
-  leaf.addEventListener('pointerleave',()=>{if(!drag)lift(0)});
+  document.documentElement.addEventListener('pointerleave',()=>{if(!drag)lift(0)});
   for(const name of ['scroll','hashchange','blur','resize','pagehide','keydown','click'])window.addEventListener(name,clearHint,true);
   reduced.addEventListener('change',clearHint);
   function begin(s){
@@ -140,11 +155,12 @@
     const length=Math.abs(nx)*w+Math.abs(ny)*h;
     const origin=b-high+length;
     const angle=Math.atan2(nx,-ny)+'rad';
-    const radius=bound(w*.085,30,120)*Math.min(1,p*14);
+    const radius=s.front?bound(w*.085,30,120)*Math.min(1,p*14):Math.min(48,p*w*.78);
     const gradient=stops=>'linear-gradient('+angle+','+stops.map(([offset,color])=>color+' '+(origin+offset*radius).toFixed(2)+'px').join(',')+')';
     if(s.front)s.front.style.clipPath=half(w,h,nx,ny,b,-1);
     else s.host.style.opacity=String(Math.min(1,w*p*.24));
     s.back.style.clipPath=half(w,h,nx,ny,b,1);
+    if(s.paper)s.paper.style.clipPath=s.back.style.clipPath;
     s.back.style.transform='matrix('+[1-2*nx*nx,-2*nx*ny,-2*nx*ny,1-2*ny*ny,2*b*nx,2*b*ny].join(',')+')';
     s.ridge.style.background=gradient([[0,'#2a110892'],[.11,'#49241636'],[.36,'#fff3d554'],[.75,'#ad755611'],[1.32,'#401c111c'],[2.5,'#401c1100']]);
     s.shadow.style.background=gradient([[-2,'#24130a00'],[-.55,'#24130a35'],[0,'#24130a71'],[.44,'#341d1050'],[1.65,'#31170800']]);
@@ -204,19 +220,22 @@
     }
     animation=requestAnimationFrame(settle);
   }
-  leaf.addEventListener('pointerdown',e=>{
-    if(drag||!e.isPrimary||e.button!==0||tab==='motion'||index.open||viewer.open)return;
-    if(e.target.closest(control+',#soundscape'))return;
+  document.addEventListener('pointerdown',e=>{
+    if(drag||!e.isPrimary||e.button!==0)return;
+    const zone=grip(e);
+    if(!zone)return;
     suppressClick=false;
-    drag={id:e.pointerId,touch:e.pointerType!=='mouse',x:e.clientX,y:e.clientY,last:e.timeStamp,p:0,speed:0,angle:0};
+    drag={id:e.pointerId,touch:e.pointerType!=='mouse',near:zone.near,x:e.clientX,y:e.clientY,last:e.timeStamp,p:0,speed:0,angle:0};
   });
+  document.addEventListener('dragstart',e=>{if(drag)e.preventDefault()});
   document.addEventListener('pointermove',e=>{
     const s=drag;
     if(!s||s.id!==e.pointerId||s.settling)return;
     const dx=e.clientX-s.x,dy=e.clientY-s.y;
     if(!s.to){
-      if(Math.abs(dy)>9&&Math.abs(dy)>Math.abs(dx)){clearHint();drag=null;return}
-      if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy)*1.15)return;
+      const slope=s.near ? .57 : 1.15;
+      if(Math.abs(dy)>12&&Math.abs(dx)<Math.abs(dy)*slope){clearHint();drag=null;return}
+      if(Math.abs(dx)<(s.near?5:9)||Math.abs(dx)<Math.abs(dy)*slope)return;
       s.dir=dx<0?1:-1;
       if(hint?.dir===s.dir){s.lift=hint.p;s.bend=hint.bend}
       clearHint();
@@ -228,8 +247,11 @@
     s.dy=dy;
     const distance=Math.max(0,-dx*s.dir);
     const p=bound(.5*distance/s.width,0,.5)+(s.lift||0)*bound(1-3*distance/s.width,0,1);
+    // The automatic curl contributes neither velocity nor travel to a flick.
     const dt=Math.max(.005,(e.timeStamp-s.last)/1000);
-    s.speed=bound(s.speed*.34+.66*(p-s.p)/dt,-2,2);
+    const travel=.5*distance/s.width;
+    s.speed=bound(s.speed*.34+.66*(travel-(s.travel||0))/dt,-2,2);
+    s.travel=travel;
     s.p=p;s.last=e.timeStamp;
     const pull=(s.grip/s.height-.5)*.49;
     s.angle=bound(pull-dy/Math.max(84,distance),-.74,.74);
@@ -242,7 +264,7 @@
     if(!s||s.id!==e.pointerId||s.settling)return;
     if(!s.to){clearHint();drag=null;return}
     const flick=e.timeStamp-s.last<100?s.speed:0;
-    release(s,e.type==='pointerup'&&(s.p>.135||s.p>.046&&flick>.67)&&flick>-.85);
+    release(s,e.type==='pointerup'&&(s.travel>.135||s.travel>.046&&flick>.67)&&flick>-.85);
   };
   for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,drop);
   document.addEventListener('click',e=>{

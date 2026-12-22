@@ -27,11 +27,12 @@
   function hide(){
     crease=null;touchFold=false;landed=null;
     cancelAnimationFrame(frame);frame=0;live=false;target=box=null;
-    root.classList.remove('guided');
+
     field.remove();
   }
   function refresh(){
     hide();
+    root.classList.toggle('guided',enabled.scouts&&!simple.matches);
     if(paper&&enabled.dust&&!simple.matches)document.body.append(dust);
     else dust.remove();
   }
@@ -51,7 +52,7 @@
       const sway=2.2*Math.sin(2*t+s.phase);
       if(landed){
         tx=landed.x+Math.cos(a)*age*.12;ty=landed.y+Math.sin(a)*age*.12;
-      }else if(crease){
+      }else if(crease&&(crease.turn||!box||target?.matches('.tile'))){
         const {turn,nx,ny,dir,pointX,pointY}=crease;
         const ride=turn&&i<3;
         const along=(i-5)*(turn?13:4)+9*Math.sin(a);
@@ -80,21 +81,23 @@
     frame=requestAnimationFrame(animate);
   }
   function wake(){
-    if(frame||!live)return;
+    if(!live)return;
+    // A modal is in the browser's top layer, above every page z-index.
+    const host=document.querySelector('#viewer[open]')||document.querySelector('dialog[open]')||document.body;
+    if(field.parentNode!==host)host.append(field);
+    if(frame)return;
     for(const s of flock){s.x=x;s.y=y}
-    document.body.append(field);
     last=performance.now();
     frame=requestAnimationFrame(animate);
   }
   function track(e){
     if(touchFold&&e.pointerType!=='mouse')return;
     if(e.pointerType!=='mouse'||!enabled.scouts||simple.matches||document.hidden||
-       document.querySelector('dialog[open]')||document.body.matches('.playing,.frozen')||
-       e.target.closest('video,iframe,input,textarea,button:disabled')){hide();return}
-    if(!paper&&document.querySelector('#film:not([hidden])')){hide();return}
+       !e.target||e.target.closest('video,iframe,input:not([type=checkbox]),textarea,button:disabled,#glass')){hide();return}
+    if(!paper&&document.querySelector('#film:not([hidden])')&&!e.target.closest('.controls')){hide();return}
     landed=null;
     x=e.clientX;y=e.clientY;moved=performance.now();
-    const next=e.target.closest('button,a,select');
+    const next=e.target.closest('button,a,select,label');
     if(next!==target){
       target=next;
       const el=next?.matches('.plate a')?document.querySelector('.open'):next;
@@ -108,21 +111,33 @@
       }
     }
     live=true;
-    root.classList.add('guided');
     wake();
   }
   document.addEventListener('pointermove',track,{passive:true});
   document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')hide();else burst=performance.now()});
-  document.addEventListener('click',()=>{if(document.querySelector('dialog[open]')||!paper)hide();else target=box=null});
+  // A menu can open, scroll or disappear underneath a stationary pointer.
+  let pending=0;
+  function retarget(){
+    if(!live||touchFold||crease||pending)return;
+    pending=requestAnimationFrame(()=>{
+      pending=0;
+      if(!live||touchFold||crease)return;
+      target=box=null;
+      track({pointerType:'mouse',clientX:x,clientY:y,target:document.elementFromPoint(x,y)});
+    });
+  }
+  for(const name of ['click','close','scroll','change'])document.addEventListener(name,retarget,true);
+  window.addEventListener('hashchange',retarget);
   document.documentElement.addEventListener('pointerleave',()=>{if(!crease)hide()});
-  for(const name of ['keydown','scroll','blur','resize','visibilitychange','pagehide'])window.addEventListener(name,hide,true);
+  for(const name of ['keydown','blur','resize','pagehide'])window.addEventListener(name,hide);
+  document.addEventListener('visibilitychange',hide);
   window.scouts={hide,enabled,
     fold(next){
       if(next?.turn&&next.touch&&enabled.scouts&&!simple.matches&&!live){
         touchFold=live=true;x=next.x;y=next.y;
       }
-      if(crease&&!next){
-        if(crease.turn)landed=crease;
+      if(crease?.turn&&!next){
+        landed=crease;
         moved=burst=performance.now();box=target=null;
       }
       if(next)landed=null;

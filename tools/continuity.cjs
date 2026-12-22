@@ -41,6 +41,18 @@ const app=require('./server.cjs')();
             if(a<244){check(false,'hair hole '+x+','+y+' alpha '+a,id,t);break}
           }
         }
+        // A clipped layer can still be opaque while a dark horizontal
+        // stripe crosses the skin. Compare adjacent rows on the lit plane.
+        let prior;
+        for(let y=666;y<709;y++){
+          let light=0;
+          for(let x=522;x<=544;x++){
+            const offset=((y+40)*1254+x)*4;
+            light+=data[offset]*data[offset+3]/(255*23);
+          }
+          if(prior!==undefined)check(Math.abs(light-prior)<3,'shoulder at '+y,id,t);
+          prior=light;
+        }
         // An ear separated by a crop or a stray bit of its original tip
         // creates a second run in otherwise empty columns.
         for(const [left,right] of [[225,310],[960,1020]]){

@@ -38,11 +38,13 @@ async function run(){
     assert.equal(await page.evaluate(()=>spoken),chosen);
     assert(await page.evaluate(lang=>performance.getEntriesByType('resource').filter(e=>e.name.endsWith('.mp3')).map(e=>e.name.split('/').pop()).join()===('threshold'+(lang==='en'?'':'-'+lang)+'.mp3'),chosen));
     await page.waitForFunction(()=>now()>.26);
+    assert(await page.evaluate(()=>underscore.bus.gain.value>.045&&underscore.bus.gain.value<.20));
     await shot('rise');
     await page.click('#pause');
     const before=await page.evaluate(()=>now());
     await page.waitForTimeout(170);
     assert.equal(before,await page.evaluate(()=>now()));
+    assert.equal(await page.evaluate(()=>context.state),'suspended');
     await page.click('#sound');
     await page.waitForFunction(()=>gain.gain.value<.01);
     await page.click('#sound');
@@ -76,6 +78,8 @@ async function run(){
     assert.equal(await inside.locator('#edition').inputValue(),chosen);
     assert.equal(await inside.locator('#heading span').textContent(),({en:'Passage',es:'El paso',ja:'歩み'})[chosen]);
     assert.equal(await inside.locator('#music').getAttribute('aria-pressed'),'true');
+    await page.waitForFunction(()=>underscore.bus.gain.value>.235);
+    assert(await page.evaluate(()=>source===null&&underscore.bus.context===context));
     await shot('end');
     if(width>600){
       await page.mouse.move(1100,490);await page.mouse.down();

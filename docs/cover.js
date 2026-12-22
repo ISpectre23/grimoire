@@ -106,11 +106,29 @@ function activity(){
   clearTimeout(idleTimer);
   if(!paused)idleTimer=setTimeout(()=>film.classList.add('quiet'),2200);
 }
+let underscore,scoreTimer;
+function musicSetting(key,fallback){
+  try{return JSON.parse(localStorage.getItem('velika.reader.'+key))??fallback}catch{return fallback}
+}
+function startScore(){
+  if(!musicSetting('music',true)||!musicSetting('volume',30))return;
+  if(!underscore){
+    underscore=nightMusic(context);
+    underscore.bus.gain.value=0;
+    underscore.bus.connect(context.destination);
+  }
+  // The narration has its own gain. Ease the music up only once the book opens.
+  underscore.schedule();
+  scoreTimer=setInterval(underscore.schedule,650);
+  setVolume();
+}
 function setVolume(){
   sound.toggleAttribute('data-muted',muted||volume.value==='0');
   label(sound,muted||volume.value==='0'?'Unmute':'Mute');
   if(!gain)return;
   const level=muted?0:Number(volume.value)/100;
+  const levelMusic=Math.min(level,musicSetting('volume',30)/100)*.62;
+  underscore?.bus.gain.setTargetAtTime(levelMusic,context.currentTime,levelMusic ? .24 : .022);
   gain.gain.cancelScheduledValues(context.currentTime);
   if(!source || paused)gain.gain.value=level;
   else gain.gain.setTargetAtTime(level,context.currentTime,.015);
@@ -147,6 +165,7 @@ function play(){
     source.buffer=buffer;
     source.connect(gain);
     source.start(0,position);
+    startScore();
   }
   started=clock()-position;
   paused=false;
@@ -158,6 +177,8 @@ function play(){
 function halt(){
   position=now();
   paused=true;
+  clearInterval(scoreTimer);
+  context?.suspend().catch(()=>{});
   if(source){source.stop();source=null}
   cancelAnimationFrame(raf);
   label(pause,'Play');
@@ -210,9 +231,11 @@ function enter(){
   try{localStorage.setItem('grimoire.visited','1')}catch{}
   cancelAnimationFrame(raf);
   clearTimeout(idleTimer);
+  clearInterval(scoreTimer);
+  if(source){source.stop();source=null}
   const score=loaded&&reader.contentWindow.startMusic;
   if(context){
-    if(score&&buffer)score(context,muted||volume.value==='0',Number(volume.value));
+    if(score&&buffer)score(context,muted||volume.value==='0',Number(volume.value),underscore);
     else context.close().catch(()=>{});
   }
   if(!loaded){location.replace(skip.href);return}

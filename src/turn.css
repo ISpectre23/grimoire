@@ -1,7 +1,10 @@
 /* Let vertical scrolling, pinch zoom and the enlarged viewer keep their gestures. */
 .leaf #pages:has(#space:is(.art,.details,.cels)),.leaf footer,.leaf>.binding{touch-action:pan-y pinch-zoom}
-.leaf #space:not(.motion){user-select:none;-webkit-user-select:none}
-.leaf #space img{-webkit-user-drag:none}
+.leaf:not(:has(#space.motion)),.leaf :is(header,.chapter,footer,#space:not(.motion)) *{user-select:none;-webkit-user-select:none}
+.leaf :is(a,img){-webkit-user-drag:none}
+/* Keep the plates on the paper when the index closes and hover resumes. */
+dialog::backdrop{backdrop-filter:none;background:#160b11da}
+.tile .art img,.tile:hover .art img{filter:none;transform:none;transition:none}
 .folding,.folding *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important;overflow-anchor:none}
 .folding .leaf .reveal{opacity:0}
 .folding .leaf .art img{transform:none}
@@ -62,7 +65,14 @@ nav{gap:clamp(10px,2.1vw,48px)}
 }
 .leaf.lifted{cursor:grab}
 .hint{opacity:0}
-.hint .verso{filter:drop-shadow(0 3px 4px #26130855)}
+.underleaf{
+  position:absolute;inset:0;
+  background:var(--weave),linear-gradient(95deg,#e7d3b1,#f5e6ca);
+  background-color:var(--dye,#fff);background-blend-mode:var(--fiber,multiply),multiply;
+  box-shadow:inset 0 0 0 2px #b08d61,inset 0 0 0 4px #fff3da88,inset 0 0 28px #5e331c3b;
+}
+.hint .verso{box-shadow:inset 0 0 0 2px #946231bd,inset 0 0 0 6px #71412516,inset 0 0 24px #6938104a}
+.hint .verso:after{inset:10px;border-color:#945f309e;outline-color:#a47847a6;opacity:.76}
 .hint .falloff{filter:blur(2px)}
 .leaf>header,.leaf>.chapter{touch-action:pan-y pinch-zoom}
 #ambience{width:26px;height:34px;font-size:16px;position:relative}

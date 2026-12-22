@@ -8,6 +8,7 @@
 !/tools/verify.cjs
 !/tools/opening.cjs
 !/tools/pages.cjs
+!/tools/gestures.cjs
 !/src/threshold-es.mp3
 !/src/threshold-ja.mp3
 !/docs/threshold-ja.mp3
@@ -59,6 +60,8 @@
 !/src/scouts.js
 !/src/scouts.css
 !/src/ambience.js
+!/src/music.js
+!/docs/music.js
 !/docs/scouts.js
 !/docs/scouts.css
 !/tools/editions.cjs

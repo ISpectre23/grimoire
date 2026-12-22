@@ -29,38 +29,85 @@ function light(c,x,y,r,color,falloff){
   halo.addColorStop(1,'#00000000');
   c.fillStyle=halo;c.fillRect(x-r,y-r,2*r,2*r);
 }
-// Sample one continuous surface from the crown through the shoulders. The
-// rotation fades inside the fabric before it reaches the hand or the book.
-// Each row has one owner even at subpixel scale on a high-density screen.
+// Sample each frame directly from the illustrated plate. Both bends live in
+// source coordinates so an ear, the neck and the resting torso share a single
+// sampling pass. No transformed clip edges or overlapping rows reach the GPU.
 function makePose(art,pivot,neck,anchor,pad=0){
   const w=art.naturalWidth,h=art.naturalHeight;
   const c=surface(w,h+pad);
-  c.translate(0,pad);
-  const span=anchor-neck;
-  c.drawImage(art,0,0);
-  return function project(source,angle,breath,paintMouth){
+  c.drawImage(art,0,pad);
+  const original=c.getImageData(0,pad,w,anchor+40).data;
+  const image=c.createImageData(w,anchor+pad);
+  const src=new Uint32Array(original.buffer),dst=new Uint32Array(image.data.buffer);
+  const [px,py]=pivot;
+  // Skip the empty gutters. Leave room for the tip swing and head tilt.
+  let start=w,end=0;
+  for(let i=0;i<src.length;i++)if(src[i]){
+    start=Math.min(start,i%w);end=Math.max(end,i%w);
+  }
+  start=Math.max(0,start-64);end=Math.min(w,end+65);
+  // Interpolate premultiplied colours at translucent edges. Copy flat areas
+  // verbatim, including fully transparent pixels in the negative space.
+  function sample(u,v,i){
+    if(u<0||v<0||u>=w-1||v>=anchor+39){dst[i]=0;return}
+    const x=u|0,y=v|0,j=y*w+x;
+    const a=src[j],b=src[j+1],d=src[j+w],e=src[j+w+1];
+    if(a===b&&a===d&&a===e){dst[i]=a;return}
+    const fx=u-x,fy=v-y;
+    const t=j*4,l=t+w*4;
+    const A=(1-fx)*(1-fy)*original[t+3],B=fx*(1-fy)*original[t+7];
+    const D=(1-fx)*fy*original[l+3],E=fx*fy*original[l+7];
+    const alpha=A+B+D+E;
+    if(alpha<.5){dst[i]=0;return}
+    const k=1/alpha,p=i*4;
+    for(let n=0;n<3;n++)image.data[p+n]=(original[t+n]*A+original[t+4+n]*B+original[l+n]*D+original[l+4+n]*E)*k;
+    image.data[p+3]=alpha;
+  }
+  function ear(deg,slope){
+    const a=deg*Math.PI/180;
+    return {scale:1/(Math.cos(a)-slope*Math.sin(a))-1,offset:Math.sin(a)+slope*(Math.cos(a)-1)};
+  }
+  return function project(angle,breath,ears,paintMouth){
     const radians=angle*Math.PI/180;
-    const rise=1+breath/(anchor-pivot[1]+250);
-    function tilt(a){
-      const x=Math.cos(a),y=Math.sin(a);
-      c.setTransform(x,rise*y,-y,rise*x,pivot[0]*(1-x)+pivot[1]*y,
-        pad+(1-rise)*anchor+rise*(pivot[1]*(1-x)-pivot[0]*y));
+    const rise=1+breath/(anchor-py+250);
+    const portrait=Array.isArray(ears);
+    const left=portrait&&ear(ears[0],-.66),right=portrait&&ear(ears[1],.52);
+    const tip=portrait?0:Math.tan(ears);
+    for(let y=-pad;y<anchor;y++){
+      const a=radians*(1-ease(neck,anchor,y+.5));
+      const cos=Math.cos(a),sin=Math.sin(a);
+      const vertical=y+.5-py+(y+.5-anchor)*(1/rise-1)*(1-ease(anchor-70,anchor,y+.5));
+      let u=px+(start+.5-px)*cos+vertical*sin-.5;
+      let v=py-(start+.5-px)*sin+vertical*cos-.5;
+      for(let x=start,i=(y+pad)*w+start;x<end;x++,i++,u+=cos,v-=sin){
+        if(portrait&&v>195&&v<511&&(u<389||u>866)){
+          // The shoulder rises behind the left ear. Follow the empty gap
+          // below the tip without moving the collar or cutting the ear root.
+          const side=u<389?left:right;
+          const extent=u<389?389-u:u-866;
+          const floor=u<389?426+Math.max(0,378-u)*.55:426;
+          if(v<floor){
+            // Integrate a rising bend instead of multiplying the angle
+            // by a ramp, which would overshoot and kink the rim.
+            const reach=(extent<42?extent*extent/84:extent-21)*(u<389?-1:1);
+            const shift=side.scale*reach;
+            sample(u+shift,v-side.offset*(reach+shift),i);
+            continue;
+          }
+        }else if(!portrait&&u<88&&v<119){
+          sample(u+tip*(v-119)*ease(0,14,88-u),v,i);
+          continue;
+        }
+        sample(u,v,i);
+      }
     }
-    function band(y,rows,factor){
-      c.save();
-      c.beginPath();c.rect(0,y,w,rows);c.clip();
-      const a=radians*factor;
-      tilt(a);
-      const margin=Math.ceil(Math.abs(a)*w+Math.abs(breath)*3+5);
-      const start=Math.max(0,y-margin);
-      c.drawImage(source,0,start,w,y+rows+margin-start,0,start,w,y+rows+margin-start);
-      c.restore();
-    }
-    c.clearRect(0,-pad,w,anchor+pad);
-    band(-pad,neck+pad,1);
-    for(let i=0;i<span;i++)band(neck+i,1,1-ease(0,span,i+.5));
+    c.putImageData(image,0,0);
     if(paintMouth){
-      c.save();tilt(radians);paintMouth(c);c.restore();
+      const x=Math.cos(radians),y=Math.sin(radians);
+      c.save();
+      c.setTransform(x,rise*y,-y,rise*x,px*(1-x)+py*y,pad+(1-rise)*anchor+rise*(py*(1-x)-px*y));
+      paintMouth(c);
+      c.restore();
     }
     return c.canvas;
   };
@@ -149,19 +196,7 @@ function lips(c,t,vowels){
 function portraitRig(art,track){
   const pad=32;
   const pose=makePose(art,[645,570],422,710,pad);
-  const head=surface(1254,750);
-  const zones=[
-    {x:389,slope:-.66,from:155,to:389,tip:308},
-    {x:866,slope:.52,from:866,to:1090}
-  ];
-  const back=surface(1254,750);
-  back.drawImage(art,0,0);
-  // The downturned tip reaches below the collar. Limit that extension
-  // to the empty space outside the shoulder.
-  for(const z of zones){
-    back.clearRect(z.from,215,z.to-z.from,216);
-    if(z.tip)back.clearRect(z.from,431,z.tip-z.from,75);
-  }
+
   return (c,t)=>{
     const laugh=track===japanese?keys(t,[4.53,0,4.75,.65,4.87,.22,4.99,.56,5.29,0,5.72,-.34,6.19,0]):0;
     const breath=3.6*laugh+2.6*Math.sin(t*1.56)+keys(t,[0,0,3.1,-1,3.89,3.4,5.1,0,7.7,3,8.6,0]);
@@ -171,19 +206,7 @@ function portraitRig(art,track){
       keys(t,[-.2,0,.63,-5,1.33,-2,2.9,-4,3.76,-12,4.01,-8,5.26,-6,6.48,-9,7.53,-7,8.58,-15,8.96,-11])
     ];
     angles[0]+=4.4*laugh;angles[1]-=2.1*laugh;
-    head.clearRect(0,0,1254,750);
-    head.drawImage(back.canvas,0,0);
-    for(const [i,z] of zones.entries()){
-      const a=angles[i]*Math.PI/180;
-      const x=Math.cos(a)-z.slope*Math.sin(a),y=Math.sin(a)+z.slope*(Math.cos(a)-1);
-      const w=z.to-z.from;
-      head.save();head.transform(x,y,0,1,z.x*(1-x),-z.x*y);
-      head.beginPath();
-      head.rect(z.from,215,w,216);
-      if(z.tip)head.rect(z.from,430,z.tip-z.from,76);
-      head.clip();head.drawImage(art,0,0);head.restore();
-    }
-    c.drawImage(pose(head.canvas,lean,breath,local=>lips(local,t,track)),0,-pad);
+    c.drawImage(pose(lean,breath,angles,local=>lips(local,t,track)),0,-pad);
   };
 }
 
@@ -194,7 +217,7 @@ async function readingRig(anchor){
   const xml=new DOMParser().parseFromString(await res.text(),'image/svg+xml');
   const plate=await picture(xml.getElementById('plate1').getAttribute('xlink:href'));
   const pose=makePose(plate,[212,326],264,371);
-  const upper=surface(704,414);
+
   const holder=document.createElement('div');
   holder.id='reading';
   let stamp=0,last;
@@ -204,13 +227,7 @@ async function readingRig(anchor){
     const lean=keys(t,[-1.8,-1.25,0,0,1.3,1.32,1.71,.56,1.99,-3.65]);
     const tip=keys(t,[-1.8,1.6,0,0,1.29,-1.8,1.6,-.5,1.8,1.3,1.99,5.1])*Math.PI/180;
     const chest=keys(t,[-1.8,-.52,0,0,1.29,2.1,1.96,.6]);
-    // The asymmetric ear pivots above its intersection with the bob.
-    upper.clearRect(0,0,704,414);
-    upper.drawImage(plate,0,119,704,295,0,119,704,295);
-    upper.drawImage(plate,88,0,616,119,88,0,616,119);
-    upper.save();upper.transform(1,0,-Math.tan(tip),1,119*Math.tan(tip),0);
-    upper.drawImage(plate,0,0,88,119,0,0,88,119);upper.restore();
-    const frame=pose(upper.canvas,lean,chest);
+    const frame=pose(lean,chest,tip);
     if(!last){holder.append(frame);last=frame}
   };
   holder.time=()=>stamp;
