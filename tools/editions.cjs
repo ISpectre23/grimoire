@@ -110,6 +110,18 @@ const app=require('./server.cjs')();
   assert.equal(await p.locator('#language').inputValue(),'es');
   await p.selectOption('#language','off',{force:true});
   assert.equal(await p.evaluate(()=>localStorage.getItem('grimoire.subtitles')),'off');
+  // Simulate restoring a Spanish cover after changing editions in the reader.
+  await p.click('[data-voice=es]');
+  await p.evaluate(()=>{
+    localStorage.setItem('grimoire.voice','ja');
+    localStorage.setItem('grimoire.subtitles','en');
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+  });
+  assert.equal(await p.locator('.open').innerText(),'近づく');
+  assert.equal(await p.locator('.direct').textContent(),'本を開く');
+  assert.equal(await p.locator('[data-voice=ja]').getAttribute('aria-pressed'),'true');
+  assert.equal(await p.locator('#coverLanguage').inputValue(),'en');
+  assert.equal(await p.locator('#language').inputValue(),'en');
   assert.deepEqual(errors,[]);
   console.log('Editions, layout, index, motion, marks, audio, effects and controls passed.');
  }finally{if(errors.length)console.error(errors);await b.close()}

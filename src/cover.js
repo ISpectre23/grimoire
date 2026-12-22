@@ -25,15 +25,17 @@ const tracks={
 };
 const voices=find('.voices'),coverMusic=find('#coverMusic'),coverLanguage=find('#coverLanguage');
 coverLanguage.replaceChildren(...Array.from(language.options,option=>option.cloneNode(true)));
-let spoken=savedLanguage('voice','en');
+let spoken='en';
 function syncSubtitles(value){
   for(const picker of [coverLanguage,language]){
     picker.value=value;
     picker.lang=value==='off'?spoken:value;
   }
 }
-language.value=savedLanguage('subtitles','off');
-function selectVoice(id){
+function restoreCoverLanguages(){
+  selectVoice(savedLanguage('voice',spoken),savedLanguage('subtitles',language.value));
+}
+function selectVoice(id,subtitles=language.value){
   spoken=id;
   const track=tracks[id];
   musicLabel();
@@ -46,7 +48,7 @@ function selectVoice(id){
   language.options[0].textContent=track.off;
   coverLanguage.options[0].textContent=track.coverOff;
   coverLanguage.options[0].lang=language.options[0].lang=id;
-  syncSubtitles(language.value);
+  syncSubtitles(subtitles);
   document.documentElement.lang=id;
   document.title=word('Velika’s Grimoire',id);
   cover.setAttribute('aria-label',document.title);
@@ -97,7 +99,7 @@ const standing=readingRig(portrait.parentElement).then(holder=>{
 }).catch(()=>null);
 const clock=()=>context ? context.currentTime : performance.now()/1000;
 const now=()=>paused ? position : Math.min(15.89,clock()-started);
-selectVoice(spoken);
+restoreCoverLanguages();
 function preferences(){
   voices.hidden=false;
   document.body.classList.toggle('frozen',still);
@@ -326,6 +328,8 @@ window.addEventListener('pagehide',()=>{
   context?.suspend().catch(()=>{});
 });
 window.addEventListener('pageshow',e=>{
+  // The reader can change editions while the browser keeps the old cover alive.
+  if(!active&&!finished)restoreCoverLanguages();
   if(!e.persisted)return;
   if(finished){location.reload();return}
   musicEnabled=musicSetting('music',musicEnabled);
