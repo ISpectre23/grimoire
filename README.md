@@ -16,7 +16,9 @@ Open [the local cover](http://127.0.0.1:4173/grimoire/). The server uses the sam
 
 ## Play the introduction
 
-Choose the voice in English, Spanish or Japanese, then select Velika or Approach her. A scoutfly leads the way from her book to her face. All three 15.9 second soundtracks have their own lip movements and subtitle timing. Only the chosen soundtrack loads. Subtitles start off. The browser remembers the last subtitle setting separately from the language of the voice and book. The initial volume is 30%. Escape skips the film. Reduced motion opens the reader directly.
+Choose the voice in English, Spanish or Japanese. The menu below the languages lets you choose subtitles before selecting Velika or Approach her. Subtitles start off. You can also change them during the introduction. The browser remembers the last subtitle setting separately from the language of the voice and book.
+
+A scoutfly leads the way from her book to her face. All three 15.9 second soundtracks have their own lip movements and subtitle timing. Only the chosen soundtrack loads. The initial volume is 30%. Escape skips the film. Reduced motion opens the reader directly.
 
 The Japanese lettering uses a local subset of Noto Serif JP. Its SIL Open Font License is included in `OFL.txt`. Extend the subset if new dialogue needs additional characters.
 

@@ -16,15 +16,22 @@ const chuckle={
   ja: ['あら……','私の本、見つけちゃったの？','ふふっ……','物好きね、','ハンターさん。']
 };
 const tracks={
-  en: {file:'threshold.mp3',approach:'Approach her',direct:'Skip introduction',skip:'Skip',off:'Subs off',
+  en: {file:'threshold.mp3',approach:'Approach her',direct:'Skip introduction',skip:'Skip',off:'Subs off',coverOff:'Subtitles off',
     script:words,starts:[2020,3250,6210,9950],ends:[3070,5460,9740,11420]},
-  es: {file:'threshold-es.mp3',approach:'Acércate',direct:'Ir al libro',skip:'Saltar',off:'Sin subs',
+  es: {file:'threshold-es.mp3',approach:'Acércate',direct:'Ir al libro',skip:'Saltar',off:'Sin subs',coverOff:'Sin subtítulos',
     script:words,starts:[2020,3580,6680,9800],ends:[3040,5800,9210,11390]},
-  ja: {file:'threshold-ja.mp3',approach:'近づく',direct:'本を開く',skip:'スキップ',off:'字幕オフ',
+  ja: {file:'threshold-ja.mp3',approach:'近づく',direct:'本を開く',skip:'スキップ',off:'字幕オフ',coverOff:'字幕オフ',
     script:chuckle,starts:[2020,3240,6670,8260,9840],ends:[3020,6200,7860,9740,11390]}
 };
-const voices=find('.voices'),coverMusic=find('#coverMusic');
+const voices=find('.voices'),coverMusic=find('#coverMusic'),coverLanguage=find('#coverLanguage');
+coverLanguage.replaceChildren(...Array.from(language.options,option=>option.cloneNode(true)));
 let spoken=savedLanguage('voice','en');
+function syncSubtitles(value){
+  for(const picker of [coverLanguage,language]){
+    picker.value=value;
+    picker.lang=value==='off'?spoken:value;
+  }
+}
 language.value=savedLanguage('subtitles','off');
 function selectVoice(id){
   spoken=id;
@@ -37,14 +44,15 @@ function selectVoice(id){
   find('.open').lang=direct.lang=skip.lang=id;
   skip.firstChild.textContent=track.skip+' ';
   language.options[0].textContent=track.off;
-  language.options[0].lang=id;
-  language.lang=language.value==='off'?id:language.value;
+  coverLanguage.options[0].textContent=track.coverOff;
+  coverLanguage.options[0].lang=language.options[0].lang=id;
+  syncSubtitles(language.value);
   document.documentElement.lang=id;
   document.title=word('Velika’s Grimoire',id);
   cover.setAttribute('aria-label',document.title);
   voices.setAttribute('aria-label',word('Voice and book language',id));
   film.setAttribute('aria-label',word('Velika’s invitation',id));
-  for(const [el,key] of [[motion,still?'Play animation':'Pause animation'],[pause,'Pause'],[sound,'Mute'],[volume,'Volume'],[language,'Subtitles']]){
+  for(const [el,key] of [[motion,still?'Play animation':'Pause animation'],[pause,'Pause'],[sound,'Mute'],[volume,'Volume'],[language,'Subtitles'],[coverLanguage,'Subtitles']]){
     label(el,key);
   }
   for(const button of voices.querySelectorAll('button')){
@@ -57,6 +65,7 @@ for(const button of voices.querySelectorAll('button'))button.onclick=()=>{
   rememberLanguage('voice',spoken);
 };
 voices.hidden=false;
+find('.cover-subs').hidden=false;
 function subtitleCues(id){
   // The chosen performance determines the clock even for translated text.
   const {starts,ends,script}=tracks[id];
@@ -203,7 +212,7 @@ async function soundtrack(){
     if(context)context.close().catch(()=>{});
     context=null;buffer=null;underscore=null;
     sound.hidden=volume.hidden=true;
-    if(language.value==='off')language.value=spoken;
+    if(language.value==='off')syncSubtitles(spoken);
   }
 }
 function play(){
@@ -242,9 +251,9 @@ function toggle(){if(ready && active)paused?play():halt()}
 pause.onclick=toggle;
 film.addEventListener('pointermove',activity);
 film.addEventListener('pointerdown',activity);
-language.onchange=()=>{
+coverLanguage.onchange=language.onchange=e=>{
+  syncSubtitles(e.currentTarget.value);
   rememberLanguage('subtitles',language.value);
-  language.lang=language.value==='off'?spoken:language.value;
   if(ready)dialogue(cues,now()*1000);
 };
 document.addEventListener('visibilitychange',()=>{

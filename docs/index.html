@@ -10,7 +10,7 @@
   <meta name="referrer" content="no-referrer">
   <link rel="icon" type="image/svg+xml" href="./crest.svg">
   <link rel="preload" href="./media/plate.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./cover.css?v=dc794b9e4b">
+  <link rel="stylesheet" href="./cover.css?v=d83c858349">
   <link rel="stylesheet" href="./dialogue.css?v=5c4dba56f7">
   <link rel="stylesheet" href="./film.css?v=87ced9d4b8">
   <link rel="stylesheet" href="./scouts.css?v=15ed8ff095">
@@ -20,7 +20,7 @@
   <script defer src="./scene.js?v=0020a3a811"></script>
   <script defer src="./leaves.js?v=8d83cc899a"></script>
   <script defer src="./music.js?v=a11fbd304c"></script>
-  <script defer src="./cover.js?v=85b626bccd"></script>
+  <script defer src="./cover.js?v=9fb1cb86b1"></script>
 </head>
 <body>
   <main aria-label="Velika’s Grimoire">
@@ -40,6 +40,13 @@
           <button type="button" lang="es" aria-pressed="false" data-voice="es">Español</button>
           <i aria-hidden="true"></i>
           <button type="button" lang="ja" aria-pressed="false" data-voice="ja">日本語</button>
+        </div>
+        <div class="cover-subs" hidden>
+          <svg aria-hidden="true" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round">
+            <rect x="1" y="1" width="18" height="14" rx="2.5"/>
+            <path d="M4.5 7h3m3 0h5m-11 4h6m3 0h2"/>
+          </svg>
+          <select id="coverLanguage" aria-label="Subtitles"></select>
         </div>
       </div>
     </div>

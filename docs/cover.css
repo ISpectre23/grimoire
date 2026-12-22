@@ -8,8 +8,8 @@ main{
   background:radial-gradient(ellipse 52vmin 58vmin at 50% 37%,#18101d 0%,#0a080f 65%,#040308 100%);
 }
 main:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:url("./grain.svg");opacity:.12;mix-blend-mode:soft-light}
-.spread{display:grid;justify-items:center;gap:clamp(10px,2.4svh,32px);text-align:center;padding:20px 0 34px}
-.plate{position:relative;isolation:isolate;height:min(70svh,calc(100svh - 172px),160vw,1050px);min-height:156px;aspect-ratio:4/9}
+.spread{display:grid;justify-items:center;gap:clamp(10px,2.4svh,32px);text-align:center;padding:20px 0 calc(16px + env(safe-area-inset-bottom))}
+.plate{position:relative;isolation:isolate;height:min(70svh,calc(100svh - 184px - env(safe-area-inset-bottom)),160vw,1050px);min-height:128px;aspect-ratio:4/9}
 .plate:before{content:"";position:absolute;inset:-8% -42%;z-index:-2;background:radial-gradient(ellipse closest-side at 60% 36%,#9767441a,#71463409 65%,transparent)}
 .plate:after{content:"";position:absolute;z-index:-1;bottom:-1%;left:-24%;width:148%;height:6%;background:radial-gradient(closest-side,#020104f0,transparent)}
 .plate a{position:absolute;inset:0;display:block}
@@ -35,6 +35,22 @@ main:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
 .voices button[aria-pressed=true]{color:#ffdc95;text-decoration:underline;text-decoration-color:#c69157}
 .voices button:hover{color:#fff0d6}
 .voices i{display:block;width:4px;height:4px;transform:rotate(45deg);background:#d6985b99}
+.cover-subs{
+  position:relative;margin-top:-3px;color:#b29c80;font:clamp(13px,1.6svh,18px) Plate,Georgia,serif;
+}
+.cover-subs select{
+  display:block;appearance:none;field-sizing:content;color:inherit;color-scheme:dark;
+  background:none;border:0;padding:0 1.65em 0 1.95em;min-height:36px;font:inherit;
+  cursor:pointer;text-align:center;text-align-last:center;
+}
+.cover-subs option{background:#20101a;color:#fff0d6}
+.cover-subs svg,.cover-subs:after{position:absolute;top:50%;pointer-events:none}
+.cover-subs svg{left:.35em;width:1.07em;transform:translateY(-50%)}
+.cover-subs:after{
+  content:"";right:.52em;width:.4em;height:.4em;border:solid currentColor;border-width:0 1px 1px 0;
+  transform:translateY(-70%) rotate(45deg);
+}
+.cover-subs:is(:hover,:focus-within){color:#ffe7b0}
 .direct,#coverMusic,#motion{
   position:absolute;z-index:2;bottom:calc(2px + env(safe-area-inset-bottom));
   height:46px;color:#c7ac85;font-size:14px;
@@ -58,24 +74,25 @@ body.playing #coverMusic{visibility:hidden}
 body.playing :is(.action,.scout,.direct){opacity:0;animation:none}
 .frozen .scout{animation-play-state:paused}
 @media (max-height:460px){
-  .spread{padding:9px 0 24px;gap:3px}
-  .plate{height:calc(100svh - 122px)}
+  .spread{padding:9px 0 calc(10px + env(safe-area-inset-bottom));gap:3px}
+  .plate{height:calc(100svh - 138px - env(safe-area-inset-bottom))}
   .action{gap:0}
+  .cover-subs{margin-top:0}
   .open{font-size:21px}
 }
 @media (max-width:560px){
-  .spread{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
-  .plate{max-height:calc(100svh - 192px - env(safe-area-inset-bottom))}
+  .spread{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+  .plate{max-height:calc(100svh - 212px - env(safe-area-inset-bottom))}
 }
 @media (max-width:560px) and (max-height:460px){
-  .plate{max-height:calc(100svh - 150px - env(safe-area-inset-bottom))}
+  .plate{max-height:calc(100svh - 176px - env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion:reduce){
   .scout{animation:none}
   .open,.open:before,.open:after{transition:none}
 }
 @font-face{font-family:Mincho;src:url("./noto-jp.woff2?v=3") format("woff2");font-weight:600;font-display:swap}
-:lang(ja):is(.open,.direct,.voices button,#skip,#language,#language option,#subs.guild){font-family:Mincho,"Yu Mincho",serif;font-weight:600;font-style:normal}
+:lang(ja):is(.open,.direct,.voices button,#skip,#language,#language option,#coverLanguage,#coverLanguage option,#subs.guild){font-family:Mincho,"Yu Mincho",serif;font-weight:600;font-style:normal}
 .open:lang(ja){letter-spacing:.14em}
 .voices button:lang(ja){font-size:.92em;letter-spacing:.07em}
 #film #subs.guild:lang(ja){font-size:clamp(16px,min(4.35vw,3vmin),32px);line-height:1.45;letter-spacing:.035em}
