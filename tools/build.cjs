@@ -64,7 +64,7 @@ assert(master.items[motion.film].data.equals(small.items[motion.film].data));
 const ornament=small.tail.match(/<svg viewBox="0 0 100 82"[\s\S]+?<\/svg>/)[0];
 put('crest.svg',ornament.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
 const scene=fs.readFileSync(path.join(project,'out/Nexus/Book Close - Scoutflies.svg'));
-assert.equal(hash(scene),'afcccd5d3ed9167f1f2a1bee948990ddcd172f5121257f56407810b1ed80849c','Check the new cover before updating the fingerprint.');
+assert.equal(hash(scene),'4e4c8c07a13c227dc95ff32c58daf4a2daace22289a9a4d89ff5dae3671b0741','Check the new cover before updating the fingerprint.');
 put('velika.svg',scene);
 const fonts=['plate','italic','guide','bold'];
 let html=small.head.replace(/<style>([\s\S]*?)<\/style>/,(_,css)=>{
@@ -121,6 +121,10 @@ for(const name of ['index.html','language.js','music.js','scouts.css','scouts.js
     const get=title=>{const e=entries.find(p=>p.title===title);assert(e,title);return e.file};
     const sceneAssets=[originals[get('Last page')],...['Front','Reading','Pointing','Interrupted','Listening','Walking','Reassurance'].map(t=>urls[get(t)])];
     data=replace(data.toString(),"'@SCENE_ASSETS@'",JSON.stringify(sceneAssets.map(name=>'./media/'+name)));
+  }
+  // Use one revision for the animated portrait, reduced motion and the opening scene.
+  if(['index.html','cover.js','scene.js'].includes(name)){
+    data=data.toString().replaceAll('./velika.svg','./velika.svg?v='+hash(scene).slice(0,10));
   }
   put(name,data);
 }

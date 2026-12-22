@@ -213,7 +213,7 @@ function portraitRig(art,track){
 // Read the approved first exposure straight from the Nexus file. The
 // invitation can hold this pose indefinitely without entering Book close.
 async function readingRig(anchor){
-  const res=await fetch('./velika.svg');
+  const res=await fetch('./velika.svg?v=4e4c8c07a1');
   const xml=new DOMParser().parseFromString(await res.text(),'image/svg+xml');
   const plate=await picture(xml.getElementById('plate1').getAttribute('xlink:href'));
   const pose=makePose(plate,[212,326],264,371);

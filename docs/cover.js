@@ -135,7 +135,7 @@ restoreCoverLanguages();
 function preferences(){
   document.body.classList.toggle('frozen',still);
   motion.hidden=reduced.matches;
-  if(!find('.plate #reading'))portrait.src=still?'./velika.svg#still':'./velika.svg';
+  if(!find('.plate #reading'))portrait.src=still?'./velika.svg?v=4e4c8c07a1#still':'./velika.svg?v=4e4c8c07a1';
   label(motion,still?'Play animation':'Pause animation');
   motion.querySelector('path').setAttribute('d',still?'M5 3v14l11-7z':'M5 3h3v14H5zM12 3h3v14h-3z');
   if(reduced.matches && active) enter();
