@@ -35,22 +35,26 @@ main:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
 .voices button[aria-pressed=true]{color:#ffdc95;text-decoration:underline;text-decoration-color:#c69157}
 .voices button:hover{color:#fff0d6}
 .voices i{display:block;width:4px;height:4px;transform:rotate(45deg);background:#d6985b99}
-.direct{position:absolute;bottom:max(9px,env(safe-area-inset-bottom));right:16px;color:#c7ac85;text-underline-offset:4px;font-size:14px;z-index:2;padding:6px}
-#coverMusic{
-  position:absolute;z-index:2;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
-  width:46px;height:46px;padding:0;border:0;border-radius:50%;cursor:pointer;
-  background:none;color:#c5a77e;transition:color .25s,background .25s;
+.direct,#coverMusic,#motion{
+  position:absolute;z-index:2;bottom:calc(2px + env(safe-area-inset-bottom));
+  height:46px;color:#c7ac85;font-size:14px;
 }
-#coverMusic svg{display:block;margin:auto}
+.direct{right:calc(16px + env(safe-area-inset-right));min-width:46px;text-align:center;text-underline-offset:4px;line-height:46px;padding:0 6px}
+#coverMusic{
+  left:calc(6px + env(safe-area-inset-left));width:46px;padding:0;border:0;border-radius:50%;cursor:pointer;
+  background:none;transition:color .25s,background .25s;
+}
+#coverMusic svg{display:block;margin:auto;width:1em;height:1em;stroke-width:2}
 #coverMusic:is(:hover,:focus-visible){color:#ffe7b0;background:#f4cd8110}
 #coverMusic .glint{color:#d6fa89;filter:drop-shadow(0 0 2px #c5ff76)}
 #coverMusic[data-playing] .mute-line,#coverMusic:not([data-playing]) .glint{display:none}
 #coverMusic[data-waiting] .mute-line{display:none}
-#coverMusic[data-waiting]:after{content:"";position:absolute;right:5px;bottom:9px;border-block:4px solid transparent;border-left:6px solid currentColor}
+#coverMusic[data-waiting]:after{content:"";position:absolute;left:calc(50% + 6px);top:calc(50% + 1px);border-block:3px solid transparent;border-left:4px solid currentColor}
 body.playing #coverMusic{visibility:hidden}
-#motion{position:absolute;right:66px;top:12px;background:none;color:#f9deb2;border:0;cursor:pointer;padding:12px}
+#motion{left:calc(58px + env(safe-area-inset-left));background:none;border:0;cursor:pointer;padding:12px}
 #motion:not(:focus-visible){opacity:0;pointer-events:none}
 :focus-visible{outline:2px solid #e6b370;outline-offset:3px}
+:is(.direct,#coverMusic,#motion):focus-visible{outline-offset:-2px}
 body.playing :is(.action,.scout,.direct){opacity:0;animation:none}
 .frozen .scout{animation-play-state:paused}
 @media (max-height:460px){
@@ -58,6 +62,13 @@ body.playing :is(.action,.scout,.direct){opacity:0;animation:none}
   .plate{height:calc(100svh - 122px)}
   .action{gap:0}
   .open{font-size:21px}
+}
+@media (max-width:560px){
+  .spread{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+  .plate{max-height:calc(100svh - 192px - env(safe-area-inset-bottom))}
+}
+@media (max-width:560px) and (max-height:460px){
+  .plate{max-height:calc(100svh - 150px - env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion:reduce){
   .scout{animation:none}

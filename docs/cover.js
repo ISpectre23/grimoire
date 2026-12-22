@@ -31,8 +31,10 @@ function selectVoice(id){
   const track=tracks[id];
   musicLabel();
   find('.open').textContent=track.approach;
-  find('.direct').textContent=track.direct;
-  find('.open').lang=find('.direct').lang=skip.lang=id;
+  const direct=find('.direct');
+  direct.textContent=id==='en'?track.skip:track.direct;
+  direct.setAttribute('aria-label',track.direct);
+  find('.open').lang=direct.lang=skip.lang=id;
   skip.firstChild.textContent=track.skip+' ';
   language.options[0].textContent=track.off;
   language.options[0].lang=id;

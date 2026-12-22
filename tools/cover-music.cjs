@@ -20,8 +20,27 @@ async function run(){
       const press=()=>allow?toggle.click():toggle.tap();
       const shot=state=>p.screenshot({path:'qa/music-'+state+'.png'});
       const playing=()=>p.waitForFunction(()=>!active&&context?.state==='running'&&underscore?.bus.gain.value>.27);
+      await p.addInitScript(()=>localStorage.setItem('grimoire.visited','1'));
       await p.goto(root);
       await p.waitForSelector('#reading canvas');
+      await p.evaluate(()=>document.fonts.ready);
+      assert.equal(await p.locator('.direct').innerText(),'Skip');
+      assert.equal(await p.locator('.direct').getAttribute('aria-label'),'Skip introduction');
+      const original=p.viewportSize();
+      for(const size of [original,{width:320,height:568},{width:480,height:320}]){
+        await p.setViewportSize(size);
+        const [button,note,direct,voices]=await Promise.all(
+          ['#coverMusic','#coverMusic svg','.direct','.voices'].map(sel=>p.locator(sel).boundingBox()));
+        assert(button.width>=44&&button.height>=44);
+        assert(button.x<40&&direct.x+direct.width>size.width-40);
+        assert(button.y+button.height<=size.height&&button.y>size.height-60);
+        assert(Math.abs(note.y+note.height/2-direct.y-direct.height/2)<1);
+        assert.equal(note.height,await p.locator('.direct').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)));
+        for(const target of [button,direct]){
+          assert(target.y>=voices.y+voices.height||target.x>=voices.x+voices.width||target.x+target.width<=voices.x);
+        }
+      }
+      await p.setViewportSize(original);
       if(!allow){
         await p.waitForSelector('#coverMusic[data-waiting]');
         await shot('waiting');
@@ -47,6 +66,7 @@ async function run(){
       assert.equal(await toggle.getAttribute('aria-label'),'Play music');
       await p.click('[data-voice=es]');
       assert.equal(await toggle.getAttribute('aria-label'),'Activar música');
+      assert.equal(await p.locator('.direct').getAttribute('aria-label'),'Ir al libro');
       await shot('muted');
       assert.equal(await p.evaluate(()=>active||firstScore!==underscore),false);
       await p.reload();
