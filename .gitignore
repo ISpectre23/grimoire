@@ -10,6 +10,7 @@
 !/tools/pages.cjs
 !/tools/gestures.cjs
 !/tools/background.cjs
+!/tools/cover-music.cjs
 !/src/threshold-es.mp3
 !/src/threshold-ja.mp3
 !/docs/threshold-ja.mp3

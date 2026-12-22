@@ -6,6 +6,8 @@ const translations = {
   'Velika’s invitation':['La invitación de Velika','ヴェリカの誘い'],
   'Ambience':['Ambiente','雰囲気'],
   'Music':['Música','音楽'],
+  'Play music':['Activar música','音楽を再生'],
+  'Mute music':['Silenciar música','音楽をミュート'],
   'Scoutflies':['Lafarillos','導蟲'],
   'Dust motes':['Polvo en suspensión','舞う埃'],
   'Sound and effects':['Sonido y efectos','音と演出'],

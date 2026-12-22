@@ -23,12 +23,13 @@ const tracks={
   ja: {file:'threshold-ja.mp3',approach:'近づく',direct:'本を開く',skip:'スキップ',off:'字幕オフ',
     script:chuckle,starts:[2020,3240,6670,8260,9840],ends:[3020,6200,7860,9740,11390]}
 };
-const voices=find('.voices');
+const voices=find('.voices'),coverMusic=find('#coverMusic');
 let spoken=savedLanguage('voice','en');
 language.value=savedLanguage('subtitles','off');
 function selectVoice(id){
   spoken=id;
   const track=tracks[id];
+  musicLabel();
   find('.open').textContent=track.approach;
   find('.direct').textContent=track.direct;
   find('.open').lang=find('.direct').lang=skip.lang=id;
@@ -64,6 +65,8 @@ function subtitleCues(id){
 let cues;
 let still=false,active=false,ready=false,paused=false,muted=false,finished=false;
 let context,gain,buffer,source,started=0,position=0,scene,initial,raf,idleTimer;
+let underscore,scoreTimer;
+let musicEnabled=musicSetting('music',true),musicLevel=musicSetting('volume',30);
 const standing=readingRig(portrait.parentElement).then(holder=>{
   let drawn=-Infinity;
   // Only the quiet reading exposures belong to the threshold. Let her
@@ -106,30 +109,70 @@ function activity(){
   clearTimeout(idleTimer);
   if(!paused)idleTimer=setTimeout(()=>film.classList.add('quiet'),2200);
 }
-let underscore,scoreTimer;
 function musicSetting(key,fallback){
   try{return JSON.parse(localStorage.getItem('velika.reader.'+key))??fallback}catch{return fallback}
 }
+function musicLabel(){
+  const requested=musicEnabled&&musicLevel>0;
+  const playing=requested&&context?.state==='running';
+  coverMusic.toggleAttribute('data-playing',!!playing);
+  coverMusic.toggleAttribute('data-waiting',requested&&!playing);
+  label(coverMusic,playing?'Mute music':'Play music');
+}
 function startScore(){
-  if(!musicSetting('music',true)||!musicSetting('volume',30))return;
+  if(!musicEnabled||!musicLevel)return;
   if(!underscore){
     underscore=nightMusic(context);
     underscore.bus.gain.value=0;
     underscore.bus.connect(context.destination);
   }
-  // The narration has its own gain. Ease the music up only once the book opens.
   underscore.schedule();
   clearInterval(scoreTimer);
   scoreTimer=setInterval(underscore.schedule,650);
-  setVolume();
 }
+function mixCover(){
+  if(active||finished)return;
+  musicLabel();
+  const audible=musicEnabled&&musicLevel>0&&context?.state==='running'&&
+    (!document.hidden||musicSetting('backgroundMusic',false));
+  if(audible)startScore();
+  else clearInterval(scoreTimer);
+  underscore?.bus.gain.setTargetAtTime(audible?musicLevel/100:0,context.currentTime,audible ? .32 : .035);
+}
+function listen(gesture=false){
+  if(active||finished||!musicEnabled||!musicLevel||!window.AudioContext)return;
+  try{
+    // Autoplay may leave the clock suspended. Wait for a gesture without
+    // blocking the cover or marking the user's music preference as muted.
+    context??=new AudioContext();
+    context.onstatechange=mixCover;
+    if(gesture&&context.state!=='running')context.resume().catch(musicLabel);
+    mixCover();
+  }catch{musicLabel()}
+}
+coverMusic.hidden=!window.AudioContext;
+coverMusic.onclick=()=>{
+  musicEnabled=!coverMusic.hasAttribute('data-playing');
+  if(musicEnabled&&!musicLevel)musicLevel=30;
+  try{
+    localStorage.setItem('velika.reader.music',JSON.stringify(musicEnabled));
+    localStorage.setItem('velika.reader.volume',JSON.stringify(musicLevel));
+  }catch{}
+  if(musicEnabled)listen(true);
+  else mixCover();
+};
+cover.addEventListener('click',e=>{
+  if(e.isTrusted&&!e.target.closest('a,#motion,#coverMusic')&&context?.state!=='running')listen(true);
+});
+listen();
 function setVolume(){
   sound.toggleAttribute('data-muted',muted||volume.value==='0');
   label(sound,muted||volume.value==='0'?'Unmute':'Mute');
   if(!gain)return;
   const level=muted?0:Number(volume.value)/100;
-  const levelMusic=Math.min(level,musicSetting('volume',30)/100)*.62;
-  underscore?.bus.gain.setTargetAtTime(levelMusic,context.currentTime,levelMusic ? .24 : .022);
+  // Keep the melody in time and leave room for the narration.
+  const levelMusic=musicEnabled?Math.min(level,musicLevel/100)*.62:0;
+  underscore?.bus.gain.setTargetAtTime(levelMusic,context.currentTime,levelMusic ? .105 : .022);
   gain.gain.cancelScheduledValues(context.currentTime);
   if(!source || paused)gain.gain.value=level;
   else gain.gain.setTargetAtTime(level,context.currentTime,.015);
@@ -142,7 +185,8 @@ sound.onclick=()=>{
 volume.oninput=()=>{muted=false;setVolume()};
 async function soundtrack(){
   try{
-    context=new AudioContext();
+    context??=new AudioContext();
+    context.onstatechange=null;
     const unlocked=context.resume();
     gain=context.createGain();
     gain.gain.value=.3;
@@ -153,8 +197,9 @@ async function soundtrack(){
     if(context.state!=='running')throw Error('Playback unavailable');
     setVolume();
   }catch{
+    clearInterval(scoreTimer);
     if(context)context.close().catch(()=>{});
-    context=null;buffer=null;
+    context=null;buffer=null;underscore=null;
     sound.hidden=volume.hidden=true;
     if(language.value==='off')language.value=spoken;
   }
@@ -167,6 +212,7 @@ function play(){
     source.connect(gain);
     source.start(0,position);
     startScore();
+    setVolume();
   }
   started=clock()-position;
   paused=false;
@@ -178,7 +224,7 @@ function play(){
 function halt(keepMusic=false){
   position=now();
   paused=true;
-  if(keepMusic&&underscore&&!muted&&volume.value!=='0'){
+  if(keepMusic&&musicEnabled&&underscore&&!muted&&volume.value!=='0'){
     underscore.schedule();
   }else{
     clearInterval(scoreTimer);
@@ -200,6 +246,7 @@ language.onchange=()=>{
   if(ready)dialogue(cues,now()*1000);
 };
 document.addEventListener('visibilitychange',()=>{
+  if(!active&&!finished)mixCover();
   if(active&&ready&&document.hidden&&!paused)halt(musicSetting('backgroundMusic',false));
 });
 document.addEventListener('keydown',e=>{
@@ -262,7 +309,18 @@ function frame(){
   raf=requestAnimationFrame(frame);
 }
 window.addEventListener('resize',()=>{if(ready&&active)scene.draw(now(),initial)});
-window.addEventListener('pageshow',e=>{if(e.persisted && finished)location.reload()});
+window.addEventListener('pagehide',()=>{
+  if(finished)return;
+  clearInterval(scoreTimer);
+  context?.suspend().catch(()=>{});
+});
+window.addEventListener('pageshow',e=>{
+  if(!e.persisted)return;
+  if(finished){location.reload();return}
+  musicEnabled=musicSetting('music',musicEnabled);
+  musicLevel=musicSetting('volume',musicLevel);
+  if(!active){mixCover();listen(true)}
+});
 async function openBook(e){
   if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||reduced.matches)return;
   e.preventDefault();

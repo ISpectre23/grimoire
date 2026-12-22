@@ -10,17 +10,17 @@
   <meta name="referrer" content="no-referrer">
   <link rel="icon" type="image/svg+xml" href="./crest.svg">
   <link rel="preload" href="./media/plate.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./cover.css?v=b59e97c5df">
+  <link rel="stylesheet" href="./cover.css?v=11d3916f80">
   <link rel="stylesheet" href="./dialogue.css?v=5c4dba56f7">
   <link rel="stylesheet" href="./film.css?v=87ced9d4b8">
   <link rel="stylesheet" href="./scouts.css?v=15ed8ff095">
   <script defer src="./scouts.js?v=81ad02f54c"></script>
-  <script defer src="./language.js?v=59f88fb338"></script>
+  <script defer src="./language.js?v=60a33acd3f"></script>
   <script defer src="./dialogue.js?v=5301a1fcb4"></script>
   <script defer src="./scene.js?v=0020a3a811"></script>
   <script defer src="./leaves.js?v=8d83cc899a"></script>
   <script defer src="./music.js?v=a11fbd304c"></script>
-  <script defer src="./cover.js?v=3c731b1654"></script>
+  <script defer src="./cover.js?v=0084f3cf3b"></script>
 </head>
 <body>
   <main aria-label="Velika’s Grimoire">
@@ -43,6 +43,15 @@
         </div>
       </div>
     </div>
+    <button id="coverMusic" type="button" hidden aria-label="Play music" title="Play music">
+      <svg viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 20V8l12-3v12M9 11.5l12-3"/>
+        <g fill="currentColor" stroke="none"><ellipse cx="5.9" cy="20.7" rx="3.9" ry="2.65" transform="rotate(-21 6 21)"/><ellipse cx="17.9" cy="17.7" rx="3.9" ry="2.65" transform="rotate(-21 18 18)"/></g>
+        <path class="mute-line" d="M3.5 3.5 24 24" stroke="#08060c" stroke-width="4.6"/>
+        <path class="mute-line" d="M3.5 3.5 24 24"/>
+        <path class="glint" fill="currentColor" stroke="none" d="M5 2q.55 3.4 3.3 4Q5.55 6.6 5 10 4.45 6.6 1.7 6 4.45 5.4 5 2Z"/>
+      </svg>
+    </button>
     <button hidden id="motion" aria-label="Pause animation" title="Pause animation">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" width="17" height="17"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg>
     </button>

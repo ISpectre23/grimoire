@@ -22,7 +22,11 @@ The Japanese lettering uses a local subset of Noto Serif JP. Its SIL Open Font L
 
 The crest returns to the cover for a replay. Returning visitors can skip the introduction from the cover. Change the language in the reader to switch editions on the current page and choose the voice for the next visit. The index also accepts original English titles. Keep the titles in `src/language.js` in sync with the illustrated plates.
 
-The music note opens the ambience controls. The instrumental score starts softly under the voice and keeps playing as the book opens. Drag from the corners, the bookmark, the index button or the page links. A click still opens the selected item. On direct visits the score waits for interaction. Background playback is optional. When enabled, the music continues as you switch tabs while the introduction waits for you to resume. The music level, scoutflies and dust can be adjusted independently. Reduced motion keeps the system cursor and disables the lighting effects around the pointer.
+The score starts on the cover when the browser allows it. If the note shows a play symbol, select it, choose a language or tap the empty background to listen while Velika reads. The note also mutes music without muting narration. The score softens as Velika speaks and continues into the book.
+
+Drag from the corners, the bookmark, the index button or the page links. A click still opens the selected item.
+
+In the reader the music note opens the ambience controls. Direct visits to the reader require an interaction to start music. Background playback is optional. When enabled, the music continues as you switch tabs while the introduction waits for you to resume. The music level, scoutflies and dust can be adjusted independently. Reduced motion keeps the system cursor and disables the lighting effects around the pointer.
 
 Move the pointer near a free edge to lift the paper. Drag horizontally across a drawing or its margins to turn a page. A short pull springs back, a committed drag advances, and a flick can finish a short turn. The same gesture in reverse goes back. A tap opens the drawing. Vertical scrolling, pinch zoom and the video player retain their normal gestures.
 
@@ -45,6 +49,7 @@ The test script uses Playwright Core (tested with 1.62.1) and a Chromium executa
 ```sh
 node tools/verify.cjs "<path to Chromium>"
 node tools/opening.cjs "<path to Chromium>"
+node tools/cover-music.cjs "<path to Chromium>"
 node tools/pages.cjs "<path to Chromium>"
 node tools/gestures.cjs "<path to Chromium>"
 node tools/editions.cjs "<path to Chromium>"

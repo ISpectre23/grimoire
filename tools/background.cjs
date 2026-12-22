@@ -48,6 +48,11 @@ async function run(){
     assert(await switchAway()>.0001,'Music should continue.');
     await book.bringToFront();
     await book.goto(root);
+    await book.waitForSelector('#coverMusic');
+    await book.mouse.click(28,220);
+    await book.waitForFunction(()=>peak()>.0001&&!active);
+    assert(await switchAway()>.0001,'Music on the cover should keep playing.');
+    await book.bringToFront();
     await book.click('.open');
     await book.waitForFunction(()=>ready&&now()>1.55);
     assert(await switchAway()>.0001,'The saved setting should apply to the introduction.');
