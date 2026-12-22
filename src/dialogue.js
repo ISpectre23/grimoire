@@ -1,6 +1,6 @@
 // The text box measures the full sentence once. Reveal only changes opacity,
 // so a word never moves to a different line in the middle of a syllable.
-function makeDialogue(box, select) {
+function makeDialogue(box, getLanguage) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const letters = typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter(undefined, {granularity:'grapheme'}) : null;
@@ -48,7 +48,7 @@ function makeDialogue(box, select) {
     box.append(ink);
   }
   function paint(cues, timeMs) {
-    const choice = select.value;
+    const choice = getLanguage();
     if (style !== choice) box.closest('#stage,#frame')?.classList.toggle('dialogue-on', !!choice && choice !== 'off' && !choice.endsWith('-plain'));
     const lines = cues[choice.split('-')[0]] || [];
     // Bridge tiny gaps at page breaks, but clear the box during real pauses.

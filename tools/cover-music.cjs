@@ -29,15 +29,15 @@ async function run(){
       const original=p.viewportSize();
       for(const size of [original,{width:320,height:568},{width:480,height:320}]){
         await p.setViewportSize(size);
-        const [button,note,direct,voices]=await Promise.all(
-          ['#coverMusic','#coverMusic svg','.direct','.voices'].map(sel=>p.locator(sel).boundingBox()));
+        const [button,note,direct,settings]=await Promise.all(
+          ['#coverMusic','#coverMusic svg','.direct','.playback'].map(sel=>p.locator(sel).boundingBox()));
         assert(button.width>=44&&button.height>=44);
         assert(button.x<40&&direct.x+direct.width>size.width-40);
         assert(button.y+button.height<=size.height&&button.y>size.height-60);
         assert(Math.abs(note.y+note.height/2-direct.y-direct.height/2)<1);
         assert.equal(note.height,await p.locator('.direct').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)));
         for(const target of [button,direct]){
-          assert(target.y>=voices.y+voices.height||target.x>=voices.x+voices.width||target.x+target.width<=voices.x);
+          assert(target.y>=settings.y+settings.height||target.x>=settings.x+settings.width||target.x+target.width<=settings.x);
         }
       }
       await p.setViewportSize(original);
@@ -64,7 +64,7 @@ async function run(){
       await press();
       await p.waitForFunction(()=>peak()<.00001&&underscore.bus.gain.value<.001);
       assert.equal(await toggle.getAttribute('aria-label'),'Play music');
-      await p.click('[data-voice=es]');
+      await p.click('[data-edition=es]');
       assert.equal(await toggle.getAttribute('aria-label'),'Activar música');
       assert.equal(await p.locator('.direct').getAttribute('aria-label'),'Ir al libro');
       await shot('muted');
@@ -81,7 +81,7 @@ async function run(){
         await p.touchscreen.tap(26,276);
         await playing();
         await p.reload();
-        await p.click('[data-voice=ja]');
+        await p.click('[data-edition=ja]');
         await playing();
       }
       await p.evaluate(()=>window.firstScore=underscore);

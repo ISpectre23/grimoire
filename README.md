@@ -16,13 +16,15 @@ Open [the local cover](http://127.0.0.1:4173/grimoire/). The server uses the sam
 
 ## Play the introduction
 
-Choose the voice in English, Spanish or Japanese. The menu below the languages lets you choose subtitles before selecting Velika or Approach her. Subtitles start off. You can also change them during the introduction. The browser remembers the last subtitle setting separately from the language of the voice and book.
+Choose English, Spanish or Japanese for the book. This sets the language of the menus and the pages in the introduction. Voice and subtitles both start on **Auto**, which follows the book language.
+
+Use the two menus below the languages to choose a different voice or subtitle language, or to turn subtitles off. You can also change subtitles during the introduction. Choose **Same as book** on the cover to restore automatic selection for either setting. The browser remembers each choice independently.
 
 A scoutfly leads the way from her book to her face. All three 15.9 second soundtracks have their own lip movements and subtitle timing. Only the chosen soundtrack loads. The initial volume is 30%. Escape skips the film. Reduced motion opens the reader directly.
 
 The Japanese lettering uses a local subset of Noto Serif JP. Its SIL Open Font License is included in `OFL.txt`. Extend the subset if new dialogue needs additional characters.
 
-The crest returns to the cover for a replay. Returning visitors can skip the introduction from the cover. Change the language in the reader to switch editions on the current page and choose the voice for the next visit. The index also accepts original English titles. Keep the titles in `src/language.js` in sync with the illustrated plates.
+The crest returns to the cover for a replay. Returning visitors can skip the introduction from the cover. Switching editions in the reader keeps the current page. Only settings on **Auto** follow the new edition when you replay the introduction. The index also accepts original English titles. Keep the titles in `src/language.js` in sync with the illustrated plates.
 
 The score starts on the cover when the browser allows it. If the note shows a play symbol, select it, choose a language or tap the empty background to listen while Velika reads. The note also mutes music without muting narration. The score softens as Velika speaks and continues into the book.
 

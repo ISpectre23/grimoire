@@ -104,24 +104,74 @@ const app=require('./server.cjs')();
   await p.keyboard.press('Escape');await p.emulateMedia({reducedMotion:'reduce'});
   await p.mouse.move(leaf.x+leaf.width-6,leaf.y+8);
   assert.equal(await p.locator('.guide-lights,.motes,.hint').count(),0);
-  await p.goto(root);await p.waitForSelector('[data-voice="es"][aria-pressed=true]');
-  await p.evaluate(()=>localStorage.setItem('grimoire.subtitles','es'));
-  await p.reload();await p.click('[data-voice=ja]');
-  assert.equal(await p.locator('#language').inputValue(),'es');
-  await p.selectOption('#language','off',{force:true});
-  assert.equal(await p.evaluate(()=>localStorage.getItem('grimoire.subtitles')),'off');
-  // Simulate restoring a Spanish cover after changing editions in the reader.
-  await p.click('[data-voice=es]');
+  await p.goto(root);await p.waitForSelector('[data-edition="es"][aria-pressed=true]');
+  // Visitors with the previous shared preference keep their edition and any explicit captions.
   await p.evaluate(()=>{
+    localStorage.removeItem('grimoire.edition');
     localStorage.setItem('grimoire.voice','ja');
+    localStorage.setItem('grimoire.subtitles','es');
+  });
+  await p.reload();
+  assert.equal(await p.locator('[data-edition=ja]').getAttribute('aria-pressed'),'true');
+  assert.equal(await p.locator('#voice').inputValue(),'book');
+  assert.equal(await p.locator('#language').inputValue(),'es');
+  await p.selectOption('#voice','ja');
+  await p.selectOption('#coverLanguage','off');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('grimoire.subtitles')),'off');
+  await p.click('[data-edition=es]');
+  await p.reload();
+  assert.equal(await p.locator('#coverLanguage').inputValue(),'off');
+  assert.equal(await p.locator('#voice').inputValue(),'ja');
+  assert.equal(await p.locator('.open').innerText(),'Acércate');
+  await p.click('.open');
+  assert.equal(await p.locator('#edition').inputValue(),'es');
+  await pick('en');await p.click('.signature');
+  await p.waitForSelector('[data-edition=en][aria-pressed=true]');
+  assert.equal(await p.locator('#voice').inputValue(),'ja');
+  assert.equal(await p.locator('#coverLanguage').inputValue(),'off');
+  await p.selectOption('#voice','book');
+  await p.selectOption('#coverLanguage','book');
+  await p.click('[data-edition=es]');
+  await p.reload();
+  assert.deepEqual(await p.evaluate(()=>[spoken,voice.value,language.value,language.lang]),['es','book','book','es']);
+  // Simulate restoring a Spanish cover after changing editions in the reader.
+  await p.evaluate(()=>{
+    localStorage.setItem('grimoire.edition','ja');
     localStorage.setItem('grimoire.subtitles','en');
     window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
   });
   assert.equal(await p.locator('.open').innerText(),'近づく');
   assert.equal(await p.locator('.direct').textContent(),'本を開く');
-  assert.equal(await p.locator('[data-voice=ja]').getAttribute('aria-pressed'),'true');
+  assert.equal(await p.locator('[data-edition=ja]').getAttribute('aria-pressed'),'true');
   assert.equal(await p.locator('#coverLanguage').inputValue(),'en');
   assert.equal(await p.locator('#language').inputValue(),'en');
+  // Change the book last to catch explicit choices being mistaken for Auto.
+  const mismatches=await p.evaluate(()=>{
+    const bad=[];
+    function choose(select,value){
+      select.value=value;
+      select.dispatchEvent(new Event('change'));
+    }
+    for(const button of editions.querySelectorAll('button')){
+      const book=button.dataset.edition;
+      for(const audio of voice.options)for(const text of coverLanguage.options){
+        choose(voice,audio.value);
+        choose(coverLanguage,text.value);
+        button.click();
+        const expectedVoice=audio.value==='book'?book:audio.value;
+        const expectedText=text.value==='book'?book:text.value;
+        const lines=subtitleCues(expectedVoice);
+        dialogue(lines,4400);
+        const line=lines[expectedText]?.[1].text??'';
+        if(document.documentElement.lang!==book||spoken!==expectedVoice||
+          language.value!==text.value||find('#subs').textContent!==line){
+          bad.push([book,audio.value,text.value]);
+        }
+      }
+    }
+    return bad;
+  });
+  assert.deepEqual(mismatches,[]);
   assert.deepEqual(errors,[]);
   console.log('Editions, layout, index, motion, marks, audio, effects and controls passed.');
  }finally{if(errors.length)console.error(errors);await b.close()}

@@ -14,7 +14,16 @@ const translations = {
   'Music volume':['Volumen de la música','音楽の音量'],
   'Play music in background':['Música en segundo plano','バックグラウンド再生'],
   'Use the system cursor':['Usar el cursor del sistema','標準カーソルを使う'],
-  'Voice and book language':['Idioma de la voz y del libro','音声と画集の言語'],
+  'Book language':['Idioma del libro','画集の言語'],
+  'Voice':['Voz','音声'],
+  'Same as book':['Igual que el libro','本に合わせる'],
+  'Auto':['Auto','オート'],
+  'Approach her':['Acércate','近づく'],
+  'Skip introduction':['Ir al libro','本を開く'],
+  'Skip':['Saltar','スキップ'],
+  'Opening the grimoire…':['Abriendo el grimorio…','読み込み中……'],
+  'Subtitles off':['Sin subtítulos','字幕オフ'],
+  'Subs off':['Sin subs','字幕オフ'],
   'Volume':['Volumen','音量'],
   'Mute':['Silenciar','消音'],
   'Unmute':['Activar sonido','消音を解除'],
@@ -133,8 +142,11 @@ function word(key,lang){
 }
 function savedLanguage(key,fallback){
   try{
-    const value=localStorage.getItem('grimoire.'+key);
-    if(['en','es','ja'].includes(value)||key==='subtitles'&&value==='off')return value;
+    // Older visits stored one shared book and voice language.
+    const value=localStorage.getItem('grimoire.'+key)??(key==='edition'?localStorage.getItem('grimoire.voice'):null);
+    if(['en','es','ja'].includes(value))return value;
+    if(key==='subtitles'&&value==='off')return value;
+    if((key==='narration'||key==='subtitles')&&value==='book')return value;
   }catch{}
   return fallback;
 }

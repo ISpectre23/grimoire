@@ -28,11 +28,17 @@ async function run(){
       const actor=await page.locator('.velika').boundingBox();
       assert(actor.y>0&&actor.y+actor.height<height);
       assert(actor.y+actor.height<box.y||actor.x>box.x+box.width,'The cover overlaps the figure');
-      const subtitles=await page.locator('#coverLanguage').boundingBox();
-      const voices=await page.locator('.voices').boundingBox();
-      assert(Math.abs(subtitles.x+subtitles.width/2-width/2)<1);
-      assert(subtitles.y>=voices.y+voices.height&&subtitles.y+subtitles.height<=height);
-      assert(await page.evaluate(()=>parseFloat(getComputedStyle(coverLanguage).fontSize)<parseFloat(getComputedStyle(voices).fontSize)));
+      const settings=await page.locator('.playback').boundingBox();
+      const editions=await page.locator('.editions').boundingBox();
+      assert(Math.abs(settings.x+settings.width/2-width/2)<1&&settings.x>=0);
+      assert(settings.y>=editions.y+editions.height&&settings.y+settings.height<=height);
+      assert(await page.evaluate(()=>parseFloat(getComputedStyle(coverLanguage).fontSize)<parseFloat(getComputedStyle(editions).fontSize)));
+      for(const picker of await page.locator('.picker select').all()){
+        assert(await picker.evaluate(el=>{
+          const b=el.getBoundingClientRect();
+          return document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)===el;
+        }));
+      }
     }
     await page.focus('#motion');await page.keyboard.press('Enter');
     assert(await page.locator('body.frozen').count());

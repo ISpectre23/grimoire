@@ -9,7 +9,9 @@ async function run(){
   const browser=await chromium.launch({executablePath:process.argv[2]});
   const errors=[];
   fs.mkdirSync('qa',{recursive:true});
-  async function visit(name,width,height,chosen){
+  async function visit(name,width,height,chosen,narration='book',initialSubs='book'){
+    const audio=narration==='book'?chosen:narration;
+    const firstLanguage=initialSubs==='book'?chosen:initialSubs;
     const page=await browser.newPage({viewport:{width,height},hasTouch:width<600,locale:chosen==='ja'?'es-ES':'en-US'});
     page.setDefaultTimeout(16000);
     page.on('pageerror',e=>errors.push(String(e)));
@@ -28,22 +30,26 @@ async function run(){
     assert.equal(await page.locator('main h1, .binding, .seal').count(),0);
     assert(await page.locator('.scout').isVisible());
     const captions=page.locator('#coverLanguage');
-    assert.equal(await captions.inputValue(),'off');
-    const initialSubs=({en:'off',es:'ja',ja:'en'})[chosen];
-    if(initialSubs!=='off')await captions.selectOption(initialSubs);
-    if(width<600)await page.tap('[data-voice="'+chosen+'"]');
+    const voice=page.locator('#voice');
+    assert.equal(await captions.inputValue(),'book');
+    assert.equal(await voice.inputValue(),'book');
+    if(narration!=='book')await voice.selectOption(narration);
+    if(initialSubs!=='book')await captions.selectOption(initialSubs);
+    if(width<600)await page.tap('[data-edition="'+chosen+'"]');
+    else await page.click('[data-edition="'+chosen+'"]');
     assert.equal(await captions.inputValue(),initialSubs);
+    assert.equal(await voice.inputValue(),narration);
     assert.equal(await captions.getAttribute('aria-label'),({en:'Subtitles',es:'Subtítulos',ja:'字幕'})[chosen]);
     assert(await page.locator('#film').isHidden());
-    assert.equal(await page.locator('[aria-pressed="true"][data-voice]').getAttribute('data-voice'),chosen);
+    assert.equal(await page.locator('[aria-pressed="true"][data-edition]').getAttribute('data-edition'),chosen);
     assert.equal(await page.locator('.open').innerText(),({en:'Approach her',es:'Acércate',ja:'近づく'})[chosen]);
     await shot('start');
     if(width<600) await page.tap('.plate a');
     else await page.click('.open');
     await page.waitForFunction(()=>ready&&context?.state==='running'&&buffer?.duration>15);
     assert.deepEqual(await page.evaluate(()=>[volume.value,language.value,Math.round(gain.gain.value*100)]),['30',initialSubs,30]);
-    assert.equal(await page.evaluate(()=>spoken),chosen);
-    assert(await page.evaluate(lang=>performance.getEntriesByType('resource').filter(e=>e.name.endsWith('.mp3')).map(e=>e.name.split('/').pop()).join()===('threshold'+(lang==='en'?'':'-'+lang)+'.mp3'),chosen));
+    assert.equal(await page.evaluate(()=>spoken),audio);
+    assert(await page.evaluate(lang=>performance.getEntriesByType('resource').filter(e=>e.name.endsWith('.mp3')).map(e=>e.name.split('/').pop()).join()===('threshold'+(lang==='en'?'':'-'+lang)+'.mp3'),audio));
     await page.waitForFunction(()=>now()>.26);
     assert(await page.evaluate(()=>underscore.bus.gain.value>.045&&underscore.bus.gain.value<.20));
     await shot('rise');
@@ -57,17 +63,21 @@ async function run(){
     await page.click('#sound');
     await page.click('#pause');
     await page.waitForFunction(()=>now()>2.28);
-    assert.equal(await page.locator('#subs').textContent(),({off:'',ja:'あら……',en:'Oh…'})[initialSubs]);
-    await page.selectOption('#language',chosen);
-    assert.equal(await captions.inputValue(),chosen);
+    assert.equal(await page.locator('#subs').textContent(),({off:'',ja:'あら……',en:'Oh…',es:'Oh…'})[firstLanguage]);
+    await page.selectOption('#language','book');
+    assert.equal(await captions.inputValue(),'book');
     await shot('reaction');
     await page.waitForFunction(()=>now()>3.94);
     await shot('voice');
-    assert.match(await page.locator('#subs').innerText(),/libro|book|私の本/i);
+    assert.equal(await page.locator('#subs').getAttribute('lang'),chosen);
+    assert.match(await page.locator('#subs').innerText(),({en:/book/i,es:/libro/i,ja:/私の本/})[chosen]);
     await page.waitForFunction(()=>now()>6.98);
     await shot('question');
-    if(chosen==='ja'){
+    if(audio==='ja'){
+      await page.selectOption('#language','ja');
       assert.match(await page.locator('#subs').innerText(),/ふふ/);
+      await page.selectOption('#language','off');
+      assert.equal(await page.locator('#subs').textContent(),'');
       await page.selectOption('#language','es');
       assert.match(await page.locator('#subs').innerText(),/Je/);
       await page.selectOption('#language','en');
@@ -96,7 +106,7 @@ async function run(){
       await inside.locator('.fold-clip').waitFor();
       await page.mouse.up();
       await inside.locator('.fold-clip').waitFor({state:'detached'});
-      assert.equal(await inside.locator('#heading span').textContent(),'Dialogue');
+      assert.equal(await inside.locator('#heading span').textContent(),chosen==='es'?'Diálogo':'Dialogue');
     }
     await inside.locator('.tile').first().click();
     await inside.locator('#viewer[open]').waitFor();
@@ -104,9 +114,10 @@ async function run(){
     await inside.locator('.signature').click();
     await page.waitForURL(base);
     await page.waitForSelector('.direct');
-    const savedSubs=chosen==='ja'?'en':chosen;
+    const savedSubs=audio==='ja'?'en':'book';
     assert.equal(await captions.inputValue(),savedSubs);
-    assert.equal(await page.locator('[aria-pressed="true"][data-voice]').getAttribute('data-voice'),chosen);
+    assert.equal(await voice.inputValue(),narration);
+    assert.equal(await page.locator('[aria-pressed="true"][data-edition]').getAttribute('data-edition'),chosen);
     assert.equal(await page.locator('html').getAttribute('lang'),chosen);
     assert.equal(await page.locator('.open').innerText(),({en:'Approach her',es:'Acércate',ja:'近づく'})[chosen]);
     assert.equal(await page.locator('.direct').innerText(),({en:'Skip',es:'Ir al libro',ja:'本を開く'})[chosen]);
@@ -121,7 +132,8 @@ async function run(){
     await page.close();
   }
   try{
-    await Promise.all([visit('desktop',1280,780,'en'),visit('phone',390,844,'es'),visit('japan',360,800,'ja')]);
+    await Promise.all([visit('desktop',1280,780,'en','book','off'),visit('phone',390,844,'es'),visit('japan',360,800,'ja','book','en')]);
+    await visit('mixed',1280,780,'es','ja','en');
     assert.deepEqual(errors,[]);
   }finally{
     await browser.close();

@@ -320,7 +320,7 @@ function ground(w,h){
   return g.canvas;
 }
 
-async function createScene(film,standing,voice){
+async function createScene(film,standing,voice,edition){
   const canvas=film.querySelector('canvas'), c=canvas.getContext('2d');
   const [hero,offer,reader,seal,...plates]=await Promise.all([
     picture(assets[0]),picture('./offering.webp'),standing,
@@ -330,7 +330,7 @@ async function createScene(film,standing,voice){
   let pose,point;
   const face=portraitRig(hero,({ja:japanese,es:spanish,en:vowels})[voice]);
   const lamp=film.querySelector('#lantern').getContext('2d');
-  const leaves=makeLeaves(offer,plates,seal,voice);
+  const leaves=makeLeaves(offer,plates,seal,edition);
   let atmosphere;
   function fit(){
     const density=Math.min(devicePixelRatio||1,2,2100/Math.max(innerWidth,innerHeight));

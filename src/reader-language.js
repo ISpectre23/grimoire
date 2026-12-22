@@ -1,7 +1,7 @@
 const picker=document.createElement('label');
 picker.className='edition';
 picker.innerHTML='<span aria-hidden="true"></span>'+icon('down')+
-  '<select id="edition" aria-label="Voice and book language" title="Voice and book language">'+
+  '<select id="edition" autocomplete="off" aria-label="Book language" title="Book language">'+
   '<option value="en" lang="en">English</option><option value="es" lang="es">Español</option>'+
   '<option value="ja" lang="ja">日本語</option></select>';
 $('.tools').prepend(picker);
@@ -52,7 +52,7 @@ function applyEdition(id){
   }
 }
 selector.onchange=()=>{
-  rememberLanguage('voice',selector.value);
+  rememberLanguage('edition',selector.value);
   applyEdition(selector.value);
   // Keep the live video element and its clock when relabelling the film.
   if(tab==='motion'){
@@ -70,4 +70,4 @@ selector.onchange=()=>{
   }else render();
 };
 const requested=window.frameElement?.dataset.language;
-applyEdition(['en','es','ja'].includes(requested)?requested:savedLanguage('voice','en'));
+applyEdition(['en','es','ja'].includes(requested)?requested:savedLanguage('edition','en'));
