@@ -29,8 +29,41 @@ function light(c,x,y,r,color,falloff){
   halo.addColorStop(1,'#00000000');
   c.fillStyle=halo;c.fillRect(x-r,y-r,2*r,2*r);
 }
-function limit(c,path,render){
-  c.save();c.clip(new Path2D(path));render();c.restore();
+// Sample one continuous surface from the crown through the shoulders. The
+// rotation fades inside the fabric before it reaches the hand or the book.
+// Each row has one owner even at subpixel scale on a high-density screen.
+function makePose(art,pivot,neck,anchor,pad=0){
+  const w=art.naturalWidth,h=art.naturalHeight;
+  const c=surface(w,h+pad);
+  c.translate(0,pad);
+  const span=anchor-neck;
+  c.drawImage(art,0,0);
+  return function project(source,angle,breath,paintMouth){
+    const radians=angle*Math.PI/180;
+    const rise=1+breath/(anchor-pivot[1]+250);
+    function tilt(a){
+      const x=Math.cos(a),y=Math.sin(a);
+      c.setTransform(x,rise*y,-y,rise*x,pivot[0]*(1-x)+pivot[1]*y,
+        pad+(1-rise)*anchor+rise*(pivot[1]*(1-x)-pivot[0]*y));
+    }
+    function band(y,rows,factor){
+      c.save();
+      c.beginPath();c.rect(0,y,w,rows);c.clip();
+      const a=radians*factor;
+      tilt(a);
+      const margin=Math.ceil(Math.abs(a)*w+Math.abs(breath)*3+5);
+      const start=Math.max(0,y-margin);
+      c.drawImage(source,0,start,w,y+rows+margin-start,0,start,w,y+rows+margin-start);
+      c.restore();
+    }
+    c.clearRect(0,-pad,w,anchor+pad);
+    band(-pad,neck+pad,1);
+    for(let i=0;i<span;i++)band(neck+i,1,1-ease(0,span,i+.5));
+    if(paintMouth){
+      c.save();tilt(radians);paintMouth(c);c.restore();
+    }
+    return c.canvas;
+  };
 }
 
 // Time in the isolated F22 take. The final three columns are the aperture,
@@ -111,17 +144,24 @@ function lips(c,t,vowels){
   ellipse(c,-6,bottom+7.5,1.6,.9,'#f0cbbd');
   c.restore();c.restore();
 }
-// The root edge is shared by the ear and the head. Project each tip along
-// an arc while keeping every point on that edge registered to the temple.
+// Both ear roots stay in the original head drawing. Only the free ends
+// beyond the silhouette rotate, before the assembled head moves.
 function portraitRig(art,track){
-  const sheet=surface(1254,1254);
+  const pad=32;
+  const pose=makePose(art,[645,570],422,710,pad);
+  const head=surface(1254,750);
   const zones=[
-    {x:389,slope:-.66,path:'M155 225H390V432H314L279 496H155Z'},
-    {x:866,slope:.52,path:'M865 207H1090V431H865Z'}
+    {x:389,slope:-.66,from:155,to:389,tip:308},
+    {x:866,slope:.52,from:866,to:1090}
   ];
-  sheet.drawImage(art,0,0);
-  sheet.globalCompositeOperation='destination-out';
-  sheet.fill(new Path2D('M155 225H389V432H314L279 496H155Z M866 207H1090V431H866Z'));
+  const back=surface(1254,750);
+  back.drawImage(art,0,0);
+  // The downturned tip reaches below the collar. Limit that extension
+  // to the empty space outside the shoulder.
+  for(const z of zones){
+    back.clearRect(z.from,215,z.to-z.from,216);
+    if(z.tip)back.clearRect(z.from,431,z.tip-z.from,75);
+  }
   return (c,t)=>{
     const laugh=track===japanese?keys(t,[4.53,0,4.75,.65,4.87,.22,4.99,.56,5.29,0,5.72,-.34,6.19,0]):0;
     const breath=3.6*laugh+2.6*Math.sin(t*1.56)+keys(t,[0,0,3.1,-1,3.89,3.4,5.1,0,7.7,3,8.6,0]);
@@ -131,42 +171,54 @@ function portraitRig(art,track){
       keys(t,[-.2,0,.63,-5,1.33,-2,2.9,-4,3.76,-12,4.01,-8,5.26,-6,6.48,-9,7.53,-7,8.58,-15,8.96,-11])
     ];
     angles[0]+=4.4*laugh;angles[1]-=2.1*laugh;
-    // Hand, turning leaf and forearm stay on one exposure below the clavicles.
-    c.drawImage(art,0,705,1254,549,0,705,1254,549);
-    c.save();c.translate(0,710);c.scale(1,1+breath/390);c.translate(0,-710);
-    const hem='M0 0H1254V438L886 410L878 403L821 457L785 500L688 593L647 584L587 592L489 485L407 428L341 430L276 495H0Z';
-    c.save();
-    c.clip(new Path2D('M0 710H1254V435L880 397L884 365L809 449L813 476L769 512L690 583L644 573L572 582L482 473L407 413L370 425L335 429L260 483L182 504H0Z'));
-    c.drawImage(art,0,0);c.restore();
-    // The small nod pivots above the clasp, clear of the book.
-    c.translate(645,570);c.rotate(lean*Math.PI/180);c.translate(-645,-570);
-    c.save();
+    head.clearRect(0,0,1254,750);
+    head.drawImage(back.canvas,0,0);
     for(const [i,z] of zones.entries()){
       const a=angles[i]*Math.PI/180;
       const x=Math.cos(a)-z.slope*Math.sin(a),y=Math.sin(a)+z.slope*(Math.cos(a)-1);
-      c.save();c.transform(x,y,0,1,z.x*(1-x),-z.x*y);
-      limit(c,z.path,()=>c.drawImage(art,0,0));c.restore();
+      const w=z.to-z.from;
+      head.save();head.transform(x,y,0,1,z.x*(1-x),-z.x*y);
+      head.beginPath();
+      head.rect(z.from,215,w,216);
+      if(z.tip)head.rect(z.from,430,z.tip-z.from,76);
+      head.clip();head.drawImage(art,0,0);head.restore();
     }
-    c.clip(new Path2D(hem));c.drawImage(sheet.canvas,0,0);lips(c,t,track);
-    c.restore();c.restore();
+    c.drawImage(pose(head.canvas,lean,breath,local=>lips(local,t,track)),0,-pad);
   };
 }
 
-
-// The same SVG timeline drives the initial ear reaction and the scoutflies.
+// Read the approved first exposure straight from the Nexus file. The
+// invitation can hold this pose indefinitely without entering Book close.
 async function readingRig(anchor){
   const res=await fetch('./velika.svg');
   const xml=new DOMParser().parseFromString(await res.text(),'image/svg+xml');
+  const plate=await picture(xml.getElementById('plate1').getAttribute('xlink:href'));
+  const pose=makePose(plate,[212,326],264,371);
+  const upper=surface(704,414);
   const holder=document.createElement('div');
   holder.id='reading';
-  const shadow=holder.attachShadow({mode:'open'});
-  const svg=document.importNode(xml.documentElement,true);
-  svg.setAttribute('width','100%');svg.setAttribute('height','100%');
-  shadow.append(svg);
+  let stamp=0,last;
+  holder.setPose=time=>{
+    stamp=time;
+    const t=time>8?time-10.4:time;
+    const lean=keys(t,[-1.8,-1.25,0,0,1.3,1.32,1.71,.56,1.99,-3.65]);
+    const tip=keys(t,[-1.8,1.6,0,0,1.29,-1.8,1.6,-.5,1.8,1.3,1.99,5.1])*Math.PI/180;
+    const chest=keys(t,[-1.8,-.52,0,0,1.29,2.1,1.96,.6]);
+    // The asymmetric ear pivots above its intersection with the bob.
+    upper.clearRect(0,0,704,414);
+    upper.drawImage(plate,0,119,704,295,0,119,704,295);
+    upper.drawImage(plate,88,0,616,119,88,0,616,119);
+    upper.save();upper.transform(1,0,-Math.tan(tip),1,119*Math.tan(tip),0);
+    upper.drawImage(plate,0,0,88,119,0,0,88,119);upper.restore();
+    const frame=pose(upper.canvas,lean,chest);
+    if(!last){holder.append(frame);last=frame}
+  };
+  holder.time=()=>stamp;
+  holder.setPose(0);
   anchor.append(holder);
-  svg.setCurrentTime(0);
   return holder;
 }
+
 function sparkField(c,t,w,h){
   c.save();
   c.globalCompositeOperation='lighter';
@@ -258,11 +310,10 @@ async function createScene(film,standing,voice){
     picture('./crest.svg'),...assets.slice(1).map(picture)
   ]);
   await document.fonts.ready;
-  const figure=reader.shadowRoot.querySelector('svg');
   let pose,point;
   const face=portraitRig(hero,({ja:japanese,es:spanish,en:vowels})[voice]);
   const lamp=film.querySelector('#lantern').getContext('2d');
-  const leaves=makeLeaves(offer,plates,seal);
+  const leaves=makeLeaves(offer,plates,seal,voice);
   let atmosphere;
   function fit(){
     const density=Math.min(devicePixelRatio||1,2,2100/Math.max(innerWidth,innerHeight));
@@ -276,11 +327,11 @@ async function createScene(film,standing,voice){
   fit();
   function draw(t,origin){
     if(pose===undefined){
-      pose=figure.getCurrentTime()%10.4;
+      pose=reader.time();
       const glint=reader.parentElement.querySelector('.scout').getBoundingClientRect();
       point={x:glint.x+glint.width*.5,y:glint.y+glint.height*.5};
       film.prepend(reader);
-      figure.pauseAnimations();
+
     }
     const {density,w,h}=fit();
     const first=t<1.88;
@@ -295,18 +346,9 @@ async function createScene(film,standing,voice){
       reader.style.transform='translate3d('+(left-size*2/9)+'px,'+top+'px,0)';
       reader.style.visibility='visible';
       reader.style.opacity=String(.18+.82*ease(.08,.38,t));
-      // If she was holding the closed book, use the matching reverse exposures
-      // before the ear lift. Never cut to reading in the middle of a grasp.
-      let stamp;
-      if(pose>=2&&pose<8.625){
-        const back=pose<2.175?8.43:pose<2.385?8.18:Math.max(pose,8.03);
-        stamp=t<.59?lerp(back,8.78,t/.59):lerp(.13,1.98,(t-.59)/1.29);
-      }else{
-        const start=pose>=8.625?pose-10.4:pose;
-        stamp=t<.59?lerp(start,.69,ease(0,.59,t)):lerp(.69,1.98,(t-.59)/1.29);
-        if(stamp<0)stamp+=10.4;
-      }
-      figure.setCurrentTime(stamp);
+      const start=pose>=8.625?pose-10.4:pose;
+      const stamp=t<.59?lerp(start,.69,ease(0,.59,t)):lerp(.69,1.98,(t-.59)/1.29);
+      reader.setPose(stamp);
       const u=size*density/1584;
       const bx=lerp(point.x*density,left*density+117*u,ease(0,.52,t));
       const by=lerp(point.y*density,top*density+464*u,ease(0,.52,t));
@@ -327,7 +369,7 @@ async function createScene(film,standing,voice){
       const zoom=keys(t,[1.88,1.05,2.45,1.09,4.88,1.18,5.82,1.22,8.85,1.43,9.98,1.63,10.65,1.65,10.96,1.54]);
       // Keep both ear tips in frame even at the last close-up on a narrow device.
       let size=Math.min(h*zoom,w*(1.27+.232*(zoom-1.05)));
-      let y=h*(.04-.035*ease(4.1,10.35,t))+Math.max(0,h-size)*.48;
+      let y=h*(.04-.025*ease(4.1,10.35,t))+Math.max(0,h-size)*.48;
       const beat=ease(10.96,11.38,t);
       if(gift){
         const approach=ease(11.64,12.99,t);

@@ -1,7 +1,8 @@
 'use strict';
 // A board turns rigidly. A leaf bends away from the spine and catches light
 // along the curl. Both surfaces share a projection and a fixed gutter.
-function makeLeaves(art,pictures,seal){
+function makeLeaves(art,pictures,seal,voice){
+  const jp=voice==='ja';
   const W=696,H=900;
   const board=surface(W,H);
   board.fillStyle='#451920';board.fillRect(0,0,W,H);
@@ -35,13 +36,16 @@ function makeLeaves(art,pictures,seal){
     const crest=picture===seal;
     if(crest){
       g.drawImage(seal,W/2-92,245,184,151);
-      g.font='italic 49px Plate, Georgia';g.fillText('Velika’s',W/2,478);
-      g.font='81px Plate, Georgia';g.fillText('Grimoire',W/2,565);
+      g.font=jp?'600 45px Mincho':'italic 49px Plate, Georgia';
+      g.fillText(({en:'Velika’s',es:'El grimorio de',ja:'ヴェリカの'})[voice],W/2,478);
+      g.font=jp?'600 76px Mincho':'81px Plate, Georgia';
+      g.fillText(({en:'Grimoire',es:'Velika',ja:'魔導書'})[voice],W/2,565);
     }else{
       const k=Math.min(567/picture.naturalWidth,665/picture.naturalHeight);
       const w=picture.naturalWidth*k, h=picture.naturalHeight*k;
       g.drawImage(picture,(W-w)/2,396-h/2,w,h);
-      g.font='italic 34px Plate, Georgia';g.fillText(title,W/2,790);
+      g.font=jp?'600 32px Mincho':'italic 34px Plate, Georgia';
+      g.fillText(title==='Velika'&&jp?'ヴェリカ':word(title,voice),W/2,790);
       g.font='24px Plate, Georgia';g.fillText(n,W/2,843);
     }
     return g.canvas;

@@ -40,5 +40,6 @@ body.playing main{position:fixed;inset:0;pointer-events:none}
 @media (max-height:420px){#stage #subs.guild{font-size:15px;bottom:60px}}
 
 #film #reading{z-index:1}
+#reading canvas,#film #reading canvas{position:static;display:block;width:100%;height:100%}
 #film .controls,#stage,#status{z-index:3}
 #film #lantern{z-index:2}

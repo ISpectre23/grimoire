@@ -21,8 +21,7 @@ async function run(){
     assert.equal(await page.locator('main :is(h1,h2)').count(),0);
     assert.match(await page.locator('meta[name=robots]').getAttribute('content'),/noindex, nofollow, noimageindex/);
     await page.evaluate(mobile=>{
-      const s=document.querySelector('#reading').shadowRoot.querySelector('svg');
-      still=true;s.pauseAnimations();s.setCurrentTime(mobile?9.8:.8);
+      still=true;document.querySelector('#reading').setPose(mobile?9.8:.8);
       if(mobile)localStorage.setItem('velika.reader.ink','true');
     },width<600);
     const shot=part=>page.screenshot({path:'qa/'+name+'-'+part+'.png'});
@@ -74,6 +73,9 @@ async function run(){
     await inside.locator('.tile').first().waitFor();
     assert.match(await inside.locator('meta[name=robots]').getAttribute('content'),/noindex, nofollow, noimageindex/);
     assert.equal(await inside.locator('body.dark').count(),Number(width<600));
+    assert.equal(await inside.locator('#edition').inputValue(),chosen);
+    assert.equal(await inside.locator('#heading span').textContent(),({en:'Passage',es:'El paso',ja:'歩み'})[chosen]);
+    assert.equal(await inside.locator('#music').getAttribute('aria-pressed'),'true');
     await shot('end');
     if(width>600){
       await page.mouse.move(1100,490);await page.mouse.down();
@@ -91,6 +93,7 @@ async function run(){
     await page.waitForSelector('.direct');
     assert.equal(await page.locator('[aria-pressed="true"][data-voice]').getAttribute('data-voice'),chosen);
     await page.click('.open');
+    assert.equal(await page.locator('#language').inputValue(),chosen);
     await page.click('#skip');
     await page.waitForURL(base+'book/');
     await page.waitForSelector('.tile');

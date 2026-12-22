@@ -51,7 +51,7 @@ body.playing :is(.action,.scout,.direct){opacity:0;animation:none}
   .scout{animation:none}
   .open,.open:before,.open:after{transition:none}
 }
-@font-face{font-family:Mincho;src:url("./noto-jp.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Mincho;src:url("./noto-jp.woff2?v=3") format("woff2");font-weight:600;font-display:swap}
 :lang(ja):is(.open,.direct,.voices button,#skip,#language,#language option,#subs.guild){font-family:Mincho,"Yu Mincho",serif;font-weight:600;font-style:normal}
 .open:lang(ja){letter-spacing:.14em}
 .voices button:lang(ja){font-size:.92em;letter-spacing:.07em}

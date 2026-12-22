@@ -52,3 +52,14 @@
 !/docs/media/*.webp
 !/docs/media/*.woff2
 !/docs/media/*.mp4
+!/src/language.js
+!/docs/language.js
+!/src/reader-language.js
+!/tools/localize.cjs
+!/src/scouts.js
+!/src/scouts.css
+!/src/ambience.js
+!/docs/scouts.js
+!/docs/scouts.css
+!/tools/editions.cjs
+!/tools/continuity.cjs

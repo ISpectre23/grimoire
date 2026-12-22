@@ -24,11 +24,8 @@ const tracks={
     script:chuckle,starts:[2020,3240,6670,8260,9840],ends:[3020,6200,7860,9740,11390]}
 };
 const voices=find('.voices');
-let spoken='en';
-try{
-  const saved=localStorage.getItem('grimoire.voice');
-  if(Object.hasOwn(tracks,saved))spoken=saved;
-}catch{}
+let spoken=savedLanguage('voice','en');
+language.value=savedLanguage('subtitles','off');
 function selectVoice(id){
   spoken=id;
   const track=tracks[id];
@@ -38,17 +35,25 @@ function selectVoice(id){
   skip.firstChild.textContent=track.skip+' ';
   language.options[0].textContent=track.off;
   language.options[0].lang=id;
-  language.lang=id;
+  language.lang=language.value==='off'?id:language.value;
+  document.documentElement.lang=id;
+  document.title=word('Velika’s Grimoire',id);
+  cover.setAttribute('aria-label',document.title);
+  voices.setAttribute('aria-label',word('Voice and book language',id));
+  film.setAttribute('aria-label',word('Velika’s invitation',id));
+  for(const [el,key] of [[motion,still?'Play animation':'Pause animation'],[pause,'Pause'],[sound,'Mute'],[volume,'Volume'],[language,'Subtitles']]){
+    label(el,key);
+  }
   for(const button of voices.querySelectorAll('button')){
     button.setAttribute('aria-pressed',String(button.dataset.voice===spoken));
   }
 }
-selectVoice(spoken);
+const label=(el,key)=>{el.title=word(key,spoken);el.setAttribute('aria-label',el.title)};
 for(const button of voices.querySelectorAll('button'))button.onclick=()=>{
   selectVoice(button.dataset.voice);
-  try{localStorage.setItem('grimoire.voice',spoken)}catch{}
+  rememberLanguage('voice',spoken);
 };
-voices.hidden=reduced.matches;
+voices.hidden=false;
 function subtitleCues(id){
   // The chosen performance determines the clock even for translated text.
   const {starts,ends,script}=tracks[id];
@@ -60,15 +65,15 @@ let cues;
 let still=false,active=false,ready=false,paused=false,muted=false,finished=false;
 let context,gain,buffer,source,started=0,position=0,scene,initial,raf,idleTimer;
 const standing=readingRig(portrait.parentElement).then(holder=>{
-  const figure=holder.shadowRoot.querySelector('svg');
-  figure.pauseAnimations();
+  let drawn=-Infinity;
   // Only the quiet reading exposures belong to the threshold. Let her
   // finish the gesture when the visitor actually approaches.
   const start=performance.now();
   function breathe(ms){
     if(finished||active&&film.contains(holder))return;
-    if(!still&&!reduced.matches){
-      figure.setCurrentTime((10.4+1.08*Math.sin((ms-start)*.00114))%10.4);
+    if(!still&&!reduced.matches&&ms-drawn>=1000/30){
+      drawn=ms;
+      holder.setPose((10.4+1.08*Math.sin((ms-start)*.00114))%10.4);
     }
     requestAnimationFrame(breathe);
   }
@@ -78,9 +83,9 @@ const standing=readingRig(portrait.parentElement).then(holder=>{
 }).catch(()=>null);
 const clock=()=>context ? context.currentTime : performance.now()/1000;
 const now=()=>paused ? position : Math.min(15.89,clock()-started);
-const label=(el,text)=>{el.title=text; el.setAttribute('aria-label',text)};
+selectVoice(spoken);
 function preferences(){
-  voices.hidden=reduced.matches;
+  voices.hidden=false;
   document.body.classList.toggle('frozen',still);
   motion.hidden=reduced.matches;
   if(!find('.plate #reading'))portrait.src=still?'./velika.svg#still':'./velika.svg';
@@ -163,7 +168,11 @@ function toggle(){if(ready && active)paused?play():halt()}
 pause.onclick=toggle;
 film.addEventListener('pointermove',activity);
 film.addEventListener('pointerdown',activity);
-language.onchange=()=>{language.lang=language.value==='off'?spoken:language.value;if(ready)dialogue(cues,now()*1000)};
+language.onchange=()=>{
+  rememberLanguage('subtitles',language.value);
+  language.lang=language.value==='off'?spoken:language.value;
+  if(ready)dialogue(cues,now()*1000);
+};
 document.addEventListener('visibilitychange',()=>{
   if(active&&ready&&document.hidden&&!paused)halt();
 });
@@ -181,7 +190,7 @@ let reader,loaded=false;
 function prepareBook(){
   if(reader)return;
   reader=document.createElement('iframe');
-  reader.id='reader';reader.title='Velika’s Grimoire';
+  reader.id='reader';reader.title=document.title;reader.dataset.language=spoken;
   reader.inert=true;reader.style.opacity='0';
   reader.onload=async()=>{
     try{
@@ -201,7 +210,11 @@ function enter(){
   try{localStorage.setItem('grimoire.visited','1')}catch{}
   cancelAnimationFrame(raf);
   clearTimeout(idleTimer);
-  if(context)context.close().catch(()=>{});
+  const score=loaded&&reader.contentWindow.startMusic;
+  if(context){
+    if(score&&buffer)score(context,muted||volume.value==='0',Number(volume.value));
+    else context.close().catch(()=>{});
+  }
   if(!loaded){location.replace(skip.href);return}
   // Keep the already painted first spread under the last turning leaf.
   film.remove();cover.remove();
@@ -226,6 +239,7 @@ async function openBook(e){
   if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||reduced.matches)return;
   e.preventDefault();
   if(active||finished)return;
+  window.scouts?.hide();
   active=true;
   cues=subtitleCues(spoken);
   const audio=soundtrack();

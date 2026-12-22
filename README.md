@@ -16,13 +16,15 @@ Open [the local cover](http://127.0.0.1:4173/grimoire/). The server uses the sam
 
 ## Play the introduction
 
-Choose the voice in English, Spanish or Japanese, then select Velika or Approach her. A scoutfly leads the way from her book to her face. All three 15.9 second soundtracks have their own lip movements and subtitle timing. Only the chosen soundtrack loads. Subtitles start off and can be set independently during playback. The initial volume is 30%. Escape skips the film. Reduced motion opens the reader directly.
+Choose the voice in English, Spanish or Japanese, then select Velika or Approach her. A scoutfly leads the way from her book to her face. All three 15.9 second soundtracks have their own lip movements and subtitle timing. Only the chosen soundtrack loads. Subtitles start off. The browser remembers the last subtitle setting separately from the language of the voice and book. The initial volume is 30%. Escape skips the film. Reduced motion opens the reader directly.
 
 The Japanese lettering uses a local subset of Noto Serif JP. Its SIL Open Font License is included in `OFL.txt`. Extend the subset if new dialogue needs additional characters.
 
-The crest returns to the cover for a replay. Returning visitors can skip the introduction from the cover. The voice preference and visit flag stay in the browser.
+The crest returns to the cover for a replay. Returning visitors can skip the introduction from the cover. Change the language in the reader to switch editions on the current page and choose the voice for the next visit. The index also accepts original English titles. Keep the titles in `src/language.js` in sync with the illustrated plates.
 
-Drag horizontally across a drawing or its margins to turn a page. A short pull springs back, a committed drag advances, and a flick can finish a short turn. The same gesture in reverse goes back. A tap opens the drawing. Vertical scrolling, pinch zoom and the video player retain their normal gestures.
+The music note opens the ambience controls. A quiet instrumental score picks up the last notes of the introduction. On direct visits the score waits for interaction. The music level, scoutflies and dust can be adjusted independently. Reduced motion keeps the system cursor and disables the lighting effects around the pointer.
+
+Move the pointer near a free edge to lift the paper. Drag horizontally across a drawing or its margins to turn a page. A short pull springs back, a committed drag advances, and a flick can finish a short turn. The same gesture in reverse goes back. A tap opens the drawing. Vertical scrolling, pinch zoom and the video player retain their normal gestures.
 
 The audio clock drives the gestures, camera and dialogue. Keep `src/threshold.mp3`, `src/threshold-es.mp3` and `src/threshold-ja.mp3` aligned with the cues in `src/cover.js` and `src/scene.js`. The offer pose is `src/offering.webp`. The reader loads behind the last leaf and remains usable on its own.
 
@@ -44,7 +46,11 @@ The test script uses Playwright Core (tested with 1.62.1) and a Chromium executa
 node tools/verify.cjs "<path to Chromium>"
 node tools/opening.cjs "<path to Chromium>"
 node tools/pages.cjs "<path to Chromium>"
+node tools/editions.cjs "<path to Chromium>"
+node tools/continuity.cjs "<path to Chromium>"
 ```
+
+The continuity check samples the speaking poses at 24 frames per second, including both ear tips and the path over the shoulders. Keep the hair and cloth continuous until the movement reaches the fixed book. Inspect the render at normal size as well. The same test measures the peak and sample changes across one cycle of the score.
 
 Check the cover, artwork at full size, animation, bookmarks and mobile layouts before pushing. GitHub Pages publishes `/docs` from `main`. Check the deployment by running the same test with the public URL as a second argument.
 

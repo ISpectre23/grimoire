@@ -92,14 +92,25 @@ js=replace(js,'img.src=url(file);','img.src="../media/"+originals[file];');
 js=replace(js,'preload="auto"','preload="metadata"');
 js=replace(js,'function render(){','function render(address=location.hash){');
 js=replace(js,"const [route,gid,n]=location.hash.slice(1)","const [route,gid,n]=address.slice(1)");
+const dictionary=fs.readFileSync(path.join(root,'src/language.js'),'utf8');
+const controls=fs.readFileSync(path.join(root,'src/reader-language.js'),'utf8');
+js=require('./localize.cjs')(js,collection,controls,replace);
+html=replace(html,'</head>','<script defer src="../language.js?v='+hash(dictionary).slice(0,10)+'"></script></head>');
 const turnScript=fs.readFileSync(path.join(root,'src/turn.js'),'utf8');
 const turnStyle=fs.readFileSync(path.join(root,'src/turn.css'),'utf8');
-js=js.trimEnd()+'\n\n'+turnScript.trimEnd();
+const soundScript=fs.readFileSync(path.join(root,'src/ambience.js'),'utf8');
+js=[js,turnScript,soundScript].map(s=>s.trimEnd()).join('\n\n');
+for(const file of ['scouts.css','scouts.js']){
+  const v=hash(fs.readFileSync(path.join(root,'src',file))).slice(0,10);
+  const ref='../'+file+'?v='+v;
+  const tag=file.endsWith('css')?'<link rel="stylesheet" href="'+ref+'">':'<script defer src="'+ref+'"></script>';
+  html=replace(html,'</head>',tag+'</head>');
+}
 put('book/turn.css',turnStyle);
 html=replace(html,'</head>','<link rel="stylesheet" href="turn.css?v='+hash(turnStyle).slice(0,10)+'"></head>');
 put('book/reader.js',js+'\n');
-put('book/index.html',html+'<script src="reader.js?v='+hash(js).slice(0,10)+'"></script></body></html>\n');
-for(const name of ['index.html','cover.css','cover.js','corners.svg','sky.svg','grain.svg','scene.js','leaves.js','film.css','dialogue.css','dialogue.js','threshold.mp3','threshold-es.mp3','threshold-ja.mp3','offering.webp','noto-jp.woff2','OFL.txt']){
+put('book/index.html',html+'<script defer src="reader.js?v='+hash(js).slice(0,10)+'"></script></body></html>\n');
+for(const name of ['index.html','language.js','scouts.css','scouts.js','cover.css','cover.js','corners.svg','sky.svg','grain.svg','scene.js','leaves.js','film.css','dialogue.css','dialogue.js','threshold.mp3','threshold-es.mp3','threshold-ja.mp3','offering.webp','noto-jp.woff2','OFL.txt']){
   let data=fs.readFileSync(path.join(root,'src',name));
   if(name==='scene.js'){
     const entries=collection.list.flatMap(g=>g.pieces);

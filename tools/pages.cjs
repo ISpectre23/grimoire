@@ -32,6 +32,7 @@ async function run(){
         else await p.mouse.move(xx,yy);
       }
       await p.waitForTimeout(140);
+      if(shot&&!reduced)assert.equal(await p.locator('.guide-lights i').count(),10,shot);
       if(shot)await p.screenshot({path:'qa/'+shot+'.png'});
       if(shot?.endsWith('ink')){
         assert.equal(await p.locator('.verso').evaluate(el=>getComputedStyle(el).backgroundBlendMode),'hard-light, multiply');
@@ -44,6 +45,20 @@ async function run(){
       assert.equal(await p.locator('#viewer[open]').count(),0);
     }
     assert.equal(await title(),'Passage');
+    if(!touch){
+      const r=await p.locator('.leaf').boundingBox();
+      const last=p.url();
+      for(const [x,y,name] of [[r.x+6,r.y+4,'top'],[r.x+r.width-4,r.y+r.height-6,'bottom'],[r.x+r.width-3,380,'edge']]){
+        await p.mouse.move(x,y);
+        await p.waitForTimeout(330);
+        assert.equal(await p.locator('.hint').count(),1,name);
+        assert.equal(await title(),'Passage');
+        assert.equal(p.url(),last);
+        await p.screenshot({path:'qa/lift-'+name+'.png'});
+      }
+      await p.mouse.move(w/2,360);
+      await p.waitForSelector('.hint',{state:'detached'});
+    }
     await drag(.86,.43,touch?'finger':'leaf');
     assert.equal(await title(),'Dialogue');
     await p.locator('.ground').first().click();
