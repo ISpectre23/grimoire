@@ -26,6 +26,8 @@ The score starts on the cover when the browser allows it. If the note shows a pl
 
 Drag from the corners, the bookmark, the index button or the page links. A click still opens the selected item.
 
+The download arrow next to the bookmark saves the full WebP displayed in the viewer. Select one frame on a pose sheet to save it as a transparent PNG. The zoom level and paper colour do not affect either file.
+
 In the reader the music note opens the ambience controls. Direct visits to the reader require an interaction to start music. Background playback is optional. When enabled, the music continues as you switch tabs while the introduction waits for you to resume. The music level, scoutflies and dust can be adjusted independently. Reduced motion keeps the system cursor and disables the lighting effects around the pointer.
 
 Move the pointer near a free edge to lift the paper. Drag horizontally across a drawing or its margins to turn a page. A short pull springs back, a committed drag advances, and a flick can finish a short turn. The same gesture in reverse goes back. A tap opens the drawing. Vertical scrolling, pinch zoom and the video player retain their normal gestures.
@@ -52,6 +54,7 @@ node tools/opening.cjs "<path to Chromium>"
 node tools/cover-music.cjs "<path to Chromium>"
 node tools/pages.cjs "<path to Chromium>"
 node tools/gestures.cjs "<path to Chromium>"
+node tools/downloads.cjs "<path to Chromium>"
 node tools/editions.cjs "<path to Chromium>"
 node tools/continuity.cjs "<path to Chromium>"
 ```

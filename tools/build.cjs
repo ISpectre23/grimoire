@@ -83,12 +83,15 @@ html=replace(html,/<meta http-equiv="Content-Security-Policy"[^>]+>/,policy);
 html=replace(html,'<title>Velika · Artbook</title>','<meta name="robots" content="noindex, nofollow, noimageindex"><title>Velika’s Grimoire · Artbook</title>');
 html=replace(html,'href="data:,"','href="../crest.svg"');
 html=replace(html,'href="#art" class="signature" aria-label="Velika, first page"','href="../" target="_top" class="signature" aria-label="Back to the cover"');
+html=replace(html,'<button id="save"',`<button id="download" type="button" disabled><i data-i="download"></i></button>
+ <button id="save"`);
 let js=small.tail.slice(small.tail.indexOf('<script>')+8,small.tail.lastIndexOf('</script>')).trim();
 const start=js.indexOf('const loaded=new Map()');
 const end=js.indexOf('for(const a of Object.values(assets))',start);
 assert(start>=0&&end>start,'Reader media loader changed.');
 js=js.slice(0,start)+'const paths='+JSON.stringify(urls)+', originals='+JSON.stringify(originals)+';\nfunction url(id){return "../media/"+paths[id]}\n'+js.slice(end);
 js=replace(js,'img.src=url(file);','img.src="../media/"+originals[file];');
+js=replace(js,'function markBeat(){','function markBeat(){\n labelDownload();');
 js=replace(js,'preload="auto"','preload="metadata"');
 js=replace(js,'function render(){','function render(address=location.hash){');
 js=replace(js,"const [route,gid,n]=location.hash.slice(1)","const [route,gid,n]=address.slice(1)");
@@ -99,7 +102,8 @@ html=replace(html,'</head>','<script defer src="../language.js?v='+hash(dictiona
 const turnScript=fs.readFileSync(path.join(root,'src/turn.js'),'utf8');
 const turnStyle=fs.readFileSync(path.join(root,'src/turn.css'),'utf8');
 const soundScript=fs.readFileSync(path.join(root,'src/ambience.js'),'utf8');
-js=[js,turnScript,soundScript].map(s=>s.trimEnd()).join('\n\n');
+const downloadScript=fs.readFileSync(path.join(root,'src/download.js'),'utf8');
+js=[js,turnScript,soundScript,downloadScript].map(s=>s.trimEnd()).join('\n\n');
 for(const file of ['scouts.css','scouts.js','music.js']){
   const v=hash(fs.readFileSync(path.join(root,'src',file))).slice(0,10);
   const ref='../'+file+'?v='+v;

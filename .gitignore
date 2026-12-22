@@ -24,6 +24,8 @@
 !/docs/book/turn.css
 !/src/turn.css
 !/src/turn.js
+!/src/download.js
+!/tools/downloads.cjs
 !/src/cover.css
 !/src/cover.js
 !/src/index.html

@@ -103,3 +103,12 @@ header{z-index:6}
   nav{gap:5px}
   .signature{font-size:24px}
 }
+
+#viewer .strip>.row{flex-shrink:0}
+#viewer .strip>div:first-child{min-width:0;overflow-wrap:anywhere}
+#download:disabled{opacity:.4}
+#viewer .download-error{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);padding:10px 16px;background:var(--page);border:1px solid var(--rule);color:var(--wine)}
+@media(max-width:480px){
+  #viewer .strip :is(button,a){min-width:39px}
+  #viewer .strip h2{font-size:clamp(17px,5.25vw,21px)}
+}
