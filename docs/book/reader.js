@@ -284,7 +284,7 @@ function drawBeat(i){
  if(fit){flip.width=p.w;flip.height=p.h;flip.hidden=false;img.hidden=true}
  ctx.clearRect(0,0,p.w,p.h);ctx.drawImage(img,x,y,w,h,dx,dy,w,h);
  if(fit)reset();markBeat();
- if(playing)alarm=setTimeout(()=>{if(beat+1===p.frames.length){pauseProof();run.textContent=T('Replay')}else drawBeat(beat+1)},hold);
+ if(playing)alarm=setTimeout(()=>drawBeat(beat+1),hold);
 }
 function bindProof(file){
  sheetView();$('#beats').replaceChildren();

@@ -66,11 +66,22 @@ async function run(){
       await page.locator('.tile img').evaluateAll(imgs=>Promise.all(imgs.map(im=>im.decode())));
       assert.equal(await page.locator('.tile').count(),plates.length);
       count+=plates.length;
-      if(local)for(const [i,plate] of plates.entries()){
+      for(const [i,plate] of plates.entries()){
+        if(!local&&!plate.play)continue;
         await page.locator('.tile').nth(i).click();
         await page.waitForFunction(()=>document.querySelector('#image').style.opacity==='1');
         const size=await page.locator('#image').evaluate(im=>[im.naturalWidth,im.naturalHeight]);
         assert.deepEqual(size,[plate.w,plate.h],plate.title);
+        if(plate.play){
+          const run=page.locator('#run');
+          await run.click();
+          await page.waitForSelector('#beats button:last-child[aria-pressed=true]');
+          await page.waitForSelector('#beats button:first-child[aria-pressed=true], #run[aria-pressed=false]');
+          assert.equal(await run.getAttribute('aria-pressed'),'true',plate.title+' stopped after one pass');
+          await run.click();
+          assert.equal(await run.getAttribute('aria-pressed'),'false');
+          console.log(plate.title+' looped and paused');
+        }
         await page.keyboard.press('Escape');
       }
     }
