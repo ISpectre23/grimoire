@@ -19,6 +19,9 @@ async function run(){
     const grab=name=>page.screenshot({path:'qa/'+name+'.png',fullPage:true});
     await page.goto(base);
     await page.evaluate(()=>document.fonts.ready);
+    assert.deepEqual(await page.locator('.picker span').allTextContents(),['Auto','Auto']);
+    assert.equal(await page.getByRole('combobox',{name:'Voice',exact:true}).count(),1);
+    assert.equal(await page.getByRole('combobox',{name:'Subtitles',exact:true}).count(),1);
     for(const [width,height,name] of [[390,844,'mobile'],[320,568,'compact'],[812,375,'wide'],[768,1024,'tablet'],[1280,780,'desktop']]){
       await page.setViewportSize({width,height});
       await grab(name);

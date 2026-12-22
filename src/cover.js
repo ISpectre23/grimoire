@@ -33,24 +33,24 @@ let bookLanguage='en',spoken='en';
 function resolveLanguage(choice){
   return choice==='book'?bookLanguage:choice;
 }
-function showChoice(picker,key){
+function showChoice(picker){
   const caption=picker.previousElementSibling;
   caption.lang=picker.lang;
   caption.textContent=picker.value==='book'
-    ?word(key,bookLanguage)+' · '+word('Auto',bookLanguage)
+    ?word('Auto',bookLanguage)
     :picker.selectedOptions[0].textContent;
 }
 function syncVoice(){
   spoken=resolveLanguage(voice.value);
   voice.lang=spoken;
-  showChoice(voice,'Voice');
+  showChoice(voice);
 }
 function syncSubtitles(value){
   for(const picker of [coverLanguage,language]){
     picker.value=value;
     picker.lang=value==='off'?bookLanguage:resolveLanguage(value);
   }
-  showChoice(coverLanguage,'Subtitles');
+  showChoice(coverLanguage);
 }
 function restoreCoverLanguages(){
   voice.value=savedLanguage('narration',voice.value);
