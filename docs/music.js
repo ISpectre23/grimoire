@@ -52,7 +52,10 @@ function nightMusic(ctx){
   function schedule(){
     const now=ctx.currentTime;
     if(cursor<now)cursor=now+.06;
-    while(cursor<now+1.35){
+    // Reserve more than a minute of notes on the audio clock before a
+    // background tab starts throttling its JavaScript timers.
+    const ahead=document.hidden?72:1.35;
+    while(cursor<now+ahead){
       bar(index++,cursor);
       cursor+=7.25;
     }

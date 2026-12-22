@@ -81,7 +81,9 @@ header{z-index:6}
 #soundscape{position:absolute;right:36px;top:86%;background:var(--weave),var(--page);border:1px solid var(--gold);outline:1px solid var(--rule);outline-offset:-6px;padding:20px 24px;min-width:236px;box-shadow:0 6px 26px #311b2044;color:var(--ink);font:16px Guide,sans-serif}
 #soundscape strong{display:block;color:var(--wine);font:italic 22px Plate,Georgia,serif;border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:8px}
 #soundscape :is(label,div){display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:34px}
-#soundscape label{cursor:pointer}
+#soundscape label{cursor:pointer;line-height:1.18}
+#soundscape{width:min(295px,calc(100vw - 56px))}
+#soundscape input{flex-shrink:0}
 #soundscape input{accent-color:var(--wine);margin:0;cursor:pointer}
 #soundscape input[type=checkbox]{width:17px;height:17px}
 #soundscape input[type=range]{width:97px}

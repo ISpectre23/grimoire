@@ -10,6 +10,7 @@ const translations = {
   'Dust motes':['Polvo en suspensión','舞う埃'],
   'Sound and effects':['Sonido y efectos','音と演出'],
   'Music volume':['Volumen de la música','音楽の音量'],
+  'Play music in background':['Música en segundo plano','バックグラウンド再生'],
   'Use the system cursor':['Usar el cursor del sistema','標準カーソルを使う'],
   'Voice and book language':['Idioma de la voz y del libro','音声と画集の言語'],
   'Volume':['Volumen','音量'],

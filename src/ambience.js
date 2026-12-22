@@ -8,9 +8,16 @@
   const panel=document.createElement('div');
   panel.id='soundscape';panel.hidden=true;
   panel.innerHTML='<strong></strong><div><button id="music" type="button"></button><input id="level" type="range" min="0" max="100"></div>'+
+    '<label><span></span><input type="checkbox" id="backgroundMusic"></label>'+
     '<label><span></span><input type="checkbox" id="scouts"></label><label><span></span><input type="checkbox" id="dust"></label>';
   $('.tools').append(panel);
   const level=$('#level'),music=$('#music');
+  const background=$('#backgroundMusic');
+  background.checked=store.read('backgroundMusic',false);
+  background.onchange=()=>{
+    store.write('backgroundMusic',background.checked);
+    start();
+  };
   let ctx,part,timer;
   let volume=store.read('volume',30),enabled=store.read('music',true);
   level.value=volume;
@@ -20,6 +27,7 @@
     toggleButton.setAttribute('aria-label',toggleButton.title);
     panel.querySelector('strong').textContent=T('Ambience');
     music.textContent=T('Music');
+    background.previousElementSibling.textContent=T('Play music in background');
     level.setAttribute('aria-label',T('Music volume'));
     for(const [key,text] of [['scouts','Scoutflies'],['dust','Dust motes']]){
       const input=$('#'+key);
@@ -50,7 +58,8 @@
     if(!part)return;
     const film=document.querySelector('video');
     const attenuation=film&&!film.paused ? .22 : 1;
-    const value=playing&&!document.hidden?volume/100*attenuation:0;
+    const audible=playing&&(!document.hidden||background.checked);
+    const value=audible?volume/100*attenuation:0;
     part.bus.gain.setTargetAtTime(value,ctx.currentTime,value ? .32 : .055);
     clearInterval(timer);
     if(value){part.schedule();timer=setInterval(part.schedule,650)}

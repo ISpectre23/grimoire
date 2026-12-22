@@ -119,6 +119,7 @@ function startScore(){
   }
   // The narration has its own gain. Ease the music up only once the book opens.
   underscore.schedule();
+  clearInterval(scoreTimer);
   scoreTimer=setInterval(underscore.schedule,650);
   setVolume();
 }
@@ -174,11 +175,15 @@ function play(){
   activity();
   frame();
 }
-function halt(){
+function halt(keepMusic=false){
   position=now();
   paused=true;
-  clearInterval(scoreTimer);
-  context?.suspend().catch(()=>{});
+  if(keepMusic&&underscore&&!muted&&volume.value!=='0'){
+    underscore.schedule();
+  }else{
+    clearInterval(scoreTimer);
+    context?.suspend().catch(()=>{});
+  }
   if(source){source.stop();source=null}
   cancelAnimationFrame(raf);
   label(pause,'Play');
@@ -195,7 +200,7 @@ language.onchange=()=>{
   if(ready)dialogue(cues,now()*1000);
 };
 document.addEventListener('visibilitychange',()=>{
-  if(active&&ready&&document.hidden&&!paused)halt();
+  if(active&&ready&&document.hidden&&!paused)halt(musicSetting('backgroundMusic',false));
 });
 document.addEventListener('keydown',e=>{
   if(!active){
@@ -281,7 +286,7 @@ async function openBook(e){
     pause.disabled=false;ready=true;
     play();
     document.body.classList.add('playing');
-    if(document.hidden)halt();
+    if(document.hidden)halt(musicSetting('backgroundMusic',false));
   }catch(error){console.error(error);enter()}
   finally{clearTimeout(delay);clearTimeout(limit)}
 }
