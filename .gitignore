@@ -2,6 +2,10 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/AGENTS.md
+!/guide/
+!/guide/Reading.md
+!/guide/Development.md
 !/tools/
 !/tools/build.cjs
 !/tools/server.cjs
